@@ -87,6 +87,7 @@ main{flex:1;position:relative;overflow:hidden}
  <style>
  .page{overflow:auto;background:var(--page);padding:20px 16px 28px}
  .page>*{max-width:760px;margin-inline:auto}
+ .page>label{display:block}.page>select,.page>input{display:block}
  .page h2{font-size:34px;margin-bottom:12px}
  .page h3{font-size:21px;margin:26px auto 8px}
  input,select,textarea{width:100%;font-size:17px;min-height:46px;border:1.5px solid var(--line);border-radius:12px 4px 12px 4px;background:var(--card);padding:9px 12px}
@@ -320,7 +321,7 @@ function days(){const now=new Date(),t=new Date(now.getFullYear(),now.getMonth()
  $('daysOut').innerHTML=A.map(a=>{const dead=a.p.dead||a.p.died;return`<button class="row" data-a="open" data-id="${esc(a.p.id)}">${av(a.p)}<span><b>${esc(name(a.p))}</b><small>${a.n?(a.k==='born'?(dead?`${a.n}. Geburtstag (verstorben)`:`wird ${a.n}`):`${a.n}. Todestag`):a.l}</small></span><em>${a.in===0?'heute':a.in===1?'morgen':a.x.toLocaleDateString('de-DE',{day:'numeric',month:'long'})}</em></button>`}).join('')||'<p class="hint">Sobald jemand ein volles Geburtsdatum hat, zum Beispiel 14.03.1952, steht der Tag hier.</p>'}
 const ARCH=[['Kasachstan und Sowjetunion',[
 ['Deutsche in Kasachstan','Listen der in die Kasachische SSR deportierten Deutschen, noch unvollständig, Suche auf Russisch','https://de-archiv.kz/de/baza-dannyh'],
-['Offene Liste','Verfolgte in der Sowjetunion, auf Russisch','https://ru.openlist.wiki/'],
+['Offene Liste','Verfolgte in der Sowjetunion, öffnet die Namensliste gleich an der richtigen Stelle',p=>p&&olFrom(p)[0]?.[1]||OL],
 ['Staatsarchiv Nordkasachstan','Archiv in Petropawlowsk, Auskunft auf Antrag','https://skoarhiv.kz/ru/'],
 ['eGov Kasachstan','Archivauskunft online beantragen, nur mit kasachischer Anmeldung','https://www.gov.kz/services/3014?lang=ru'],
 ['Präsidentenarchiv Kasachstan','Politische Akten ab 1918','https://archive.president.kz/ru/'],
@@ -366,13 +367,14 @@ async function findOne(p){const n=ruOf(p),y=+year(p.born)||0,about=/um|ca|etwa|v
  const all=[...out.values()].sort((a,b)=>b.s-a.s||a.t.localeCompare(b.t)),l=all.slice(0,12);l.more=all.length-l.length;
  if(l.length)try{const q=await ol({prop:'categories',pageids:l.map(x=>x.id).join('|'),cllimit:500});for(const x of l)x.c=(q.pages?.[x.id]?.categories||[]).map(c=>c.title.replace(/^[^:]+:/,'')).filter(c=>!/^(Все мартирологи|Формуляр)$/.test(c)).slice(0,3).join(', ')}catch(e){console.warn(e)}
  HIT.set(p.id,l);return l}
-async function find(ids){const me=++run;let done=0,skip=0;HIT.clear();
+async function find(ids){const me=++run;let done=0,skip=0;HIT.clear();runErr=false;
  try{for(const i of ids){const p=P[i];if(!p)continue;if(+year(p.born)>1960||!ruOf(p).l.length){skip++;continue}runTxt=`Suche ${name(p)} (${done+skip+1} von ${ids.length}) …`;hits();await findOne(p);done++;if(me!==run)return;if(ids.length>1)await new Promise(r=>setTimeout(r,500))}
   const n=[...HIT.values()].reduce((a,l)=>a+l.length,0);runTxt=(n?`${n} mögliche Treffer. Gleicher Name heißt noch nicht dieselbe Person, prüfe Geburtsort und Vatersname.`:'Keine Treffer. Probier eine andere russische Schreibweise.')+(skip?` ${skip} ausgelassen (nach 1960 geboren oder ohne Nachnamen).`:'')}
- catch(e){console.warn(e);if(me===run)runTxt=window.claude?.use?'In der Claude-Version ist die automatische Suche gesperrt. Nimm dafür Astwerk auf deinem Home-Bildschirm.':'Die Offene Liste ist gerade nicht erreichbar. Öffne sie weiter unten direkt und such dort von Hand.'}
+ catch(e){console.warn(e);if(me===run)runTxt=window.claude?.use?'In der Claude-Version ist die automatische Suche gesperrt. Nimm dafür Astwerk auf deinem Home-Bildschirm.':'Die Offene Liste ist gerade nicht erreichbar. Tippe auf einen Namen, dann öffnet sich ihre Namensliste an der richtigen Stelle.';runErr=me===run}
  hits()}
+const olFrom=p=>{const n=ruOf(p);return n.l.flatMap(l=>(n.f.length?n.f:['']).map(f=>{const t=(l+' '+f).trim();return[t,OL+'Special:AllPages?from='+encodeURIComponent(t)]}))};let runErr=false;
 const olUrl=t=>OL+encodeURIComponent(t.replace(/ /g,'_'));
-function hits(){$('findTxt').textContent=runTxt;$('findOut').innerHTML=[...HIT].filter(([i,l])=>P[i]&&l.length).map(([i,l])=>`<h3>${esc(name(P[i]))}</h3>`+l.map(x=>`<div class="row" style="flex-wrap:wrap"><span style="flex:1 1 100%"><b lang="ru">${esc(x.t)}</b><small>${esc([x.why,x.c].filter(Boolean).join(' · '))}</small></span><a class="btn q" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(olUrl(x.t))}">Ansehen</a><button class="btn" data-a="hitOk" data-id="${esc(i)}" data-o="${x.id}">Passt</button><button class="btn q" data-a="hitNo" data-id="${esc(i)}" data-o="${x.id}">Passt nicht</button></div>`).join('')+(l.more>0?`<p class="hint">${l.more} weitere. Trag Geburtsjahr oder Vater ein, dann wird die Liste kürzer.</p>`:'')).join('')}
+function hits(){$('findTxt').textContent=runTxt;const ep=P[$('who').value];$('findOut').innerHTML=(runErr&&ep?`<div class="acts">${olFrom(ep).map(([t,u])=>`<a class="btn q" lang="ru" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(u)}">${esc(t)}</a>`).join('')}</div>`:'')+[...HIT].filter(([i,l])=>P[i]&&l.length).map(([i,l])=>`<h3>${esc(name(P[i]))}</h3>`+l.map(x=>`<div class="row" style="flex-wrap:wrap"><span style="flex:1 1 100%"><b lang="ru">${esc(x.t)}</b><small>${esc([x.why,x.c].filter(Boolean).join(' · '))}</small></span><a class="btn q" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(olUrl(x.t))}">Ansehen</a><button class="btn" data-a="hitOk" data-id="${esc(i)}" data-o="${x.id}">Passt</button><button class="btn q" data-a="hitNo" data-id="${esc(i)}" data-o="${x.id}">Passt nicht</button></div>`).join('')+(l.more>0?`<p class="hint">${l.more} weitere. Trag Geburtsjahr oder Vater ein, dann wird die Liste kürzer.</p>`:'')).join('')}
 function hit(d,ok){const l=HIT.get(d.id),x=l?.find(x=>x.id===+d.o);if(!x)return;const p=structuredClone(P[d.id]);if(ok)p.src=[...(p.src||[]),{id:x.id,t:x.t}];else p.no=[...(p.no||[]),x.id];const m=l.more;const n=l.filter(y=>y!==x);n.more=m;HIT.set(d.id,n);commit({[d.id]:p});if(ok)toast('Bei '+name(p)+' als Fundstelle gespeichert')}
 const ruD=d=>/^\d/.test(d)?d:(/^vor/i.test(d)?'до ':/^nach/i.test(d)?'после ':'около ')+year(d);
 function letter(){const p=P[$('who').value];if(!p)return toast('Wähle zuerst eine Person.');const n=ruOf(p),me=P[meta.me],rel=me&&kin(p),dad=par(p).map(q=>[ruOf(q).l[0],ruOf(q).f[0]].filter(Boolean).join(' ')).filter(Boolean),RU={Vater:'мой отец',Mutter:'моя мать','Großvater':'мой дедушка','Großmutter':'моя бабушка','Urgroßvater':'мой прадедушка','Urgroßmutter':'моя прабабушка'};
@@ -616,7 +618,7 @@ $('sheetIn').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='
 $('sheetIn').addEventListener('change',e=>{const i=e.target.id;if(i==='pic'){photo(e.target.files[0]);e.target.value=''}if(i==='f_dead')$('dd').style.display=e.target.checked?'contents':'none';if(i==='f_ex')$('fresh').style.display=e.target.value?'none':'contents'});
 $('sheetIn').addEventListener('input',e=>{if(ORT[e.target.id])suggest(e.target.id)});
 $('sheetIn').addEventListener('focusin',e=>{if(e.target.matches('input,select,textarea'))for(const i in ORT)if(i!==e.target.id&&$(ORT[i]))$(ORT[i]).innerHTML=''});
-$('q').addEventListener('input',list);$('who').addEventListener('change',links);
+$('q').addEventListener('input',list);$('who').addEventListener('change',()=>{links();hits()});
 $('tname').addEventListener('change',e=>{meta.title=e.target.value.trim();saveMeta();render()});$('meSel').addEventListener('change',e=>{meta.me=e.target.value;saveMeta();render()});
 $('file').addEventListener('change',e=>{read(e.target.files[0]);e.target.value=''});
 /* Zustand über neue Versionen hinweg */
