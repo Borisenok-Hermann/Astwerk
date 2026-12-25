@@ -8,7 +8,7 @@ Stammbaum-App fürs iPhone und den Browser: kostenlos, ohne Werbung, ohne Konto.
 - Verwandtschaft wird automatisch benannt (Großonkel, Cousine 2. Grades …)
 - Fotos groß ansehen und zoomen, Ausschnitt fürs runde Bild frei wählbar
 - Geburts- und Todestage im Überblick
-- Automatische Suche in der [Offenen Liste](https://ru.openlist.wiki/) mit Vorschlag für die russische Schreibweise
+- Sucht auf Wunsch im Hintergrund in der [Offenen Liste](https://ru.openlist.wiki/); Treffer erscheinen als Zahl an der Person
 - Anfrage ans Archiv auf Russisch, Links zu Archiven in Kasachstan und Deutschland
 - Ortsvorschläge beim Tippen (Open-Meteo, Ortsdaten von [GeoNames](https://www.geonames.org/), CC BY 4.0); verschickt wird nur der getippte Ort
 - GEDCOM lesen und schreiben, vollständige Sicherung mit Fotos

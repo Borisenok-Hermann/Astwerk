@@ -47,7 +47,10 @@ main{flex:1;position:relative;overflow:hidden}
 .p b{font-size:16px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .p small{font-size:14px;color:var(--soft);margin-top:auto}
 .p i{position:absolute;left:50%;margin-left:-13px;width:26px;height:26px;border-radius:50%;background:var(--branch);color:#12291d;font:800 16px/26px "Alegreya Sans",sans-serif}
-.p i.u{top:-13px}.p i.d{bottom:-13px}
+.p i.bd{left:auto;margin:0;top:-9px;right:-7px;width:auto;background:#c2255c;color:#fff;font-size:15px}.p i.u{top:-13px}.p i.d{bottom:-13px}
+.bd{background:#c2255c;color:#fff;font-weight:800;font-size:15px;line-height:26px;min-width:26px;height:26px;border-radius:13px;padding:0 7px;text-align:center;font-style:normal}
+
+#ask{position:absolute;z-index:3;left:16px;right:16px;bottom:14px;max-width:460px;background:var(--card);border-radius:20px 6px 20px 6px;padding:14px 16px}#ask .acts{margin:10px 0 0}
 .av{flex:none;width:58px;height:58px;border-radius:50%;background:var(--ring2);color:#fff;font-weight:800;font-size:22px;display:grid;place-items:center;overflow:hidden}
 .av.w{background:#8c3f6c}.av.n{background:#7a5a17}
 .av img{width:100%;height:100%;object-fit:cover;display:block}
@@ -66,6 +69,7 @@ main{flex:1;position:relative;overflow:hidden}
   <header><h1 id="title">Astwerk</h1><p id="sub">Wird geladen …</p></header>
   <div id="stage" aria-label="Stammbaum"><div id="world"></div></div>
   <div id="zoom" hidden><button data-a="zin" aria-label="Vergrößern">+</button><button data-a="zout" aria-label="Verkleinern">−</button><button data-a="fit" aria-label="Alles zeigen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+  <div id="ask" hidden><b>Soll Astwerk selbst nach deinen Vorfahren suchen?</b><p class="hint">Astwerk fragt dann im Hintergrund die „Offene Liste“ ab, ein russischsprachiges Verzeichnis politisch Verfolgter. Verschickt werden nur Namen, von Verstorbenen und bis 1960 Geborenen. Treffer siehst du als Zahl an der Person.</p><div class="acts"><button class="btn" data-a="autoOn">Ja, suchen</button><button class="btn q" data-a="autoOff">Nein</button></div></div>
   <div id="demo" hidden><span>Erfundene Beispielfamilie, wird nicht gespeichert</span><button data-a="demoOff">Beenden</button></div>
  </section>
  <section id="empty" class="view" hidden>
@@ -102,7 +106,7 @@ main{flex:1;position:relative;overflow:hidden}
  <section id="days" class="view page" hidden><h2>Familientage</h2><div id="daysOut"></div></section>
  <section id="arch" class="view page" hidden><h2>In Archiven suchen</h2>
   <label for="who">Person</label><select id="who"></select>
-  <h3>Automatische Suche</h3><p class="hint">Astwerk durchsucht die „Offene Liste“, ein russischsprachiges Verzeichnis der Opfer politischer Verfolgung in der Sowjetunion, darunter viele Deportierte. Verschickt wird nur der Name. Wer nach 1960 geboren ist, wird ausgelassen.</p>
+  <h3>Automatische Suche</h3><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="autoCb" style="width:24px;height:24px;min-height:24px;flex:none;accent-color:var(--ground)">Im Hintergrund selbst suchen</label><p class="hint" id="autoTxt" role="status"></p><p class="hint" style="margin-top:8px">Astwerk durchsucht die „Offene Liste“, ein russischsprachiges Verzeichnis der Opfer politischer Verfolgung in der Sowjetunion, darunter viele Deportierte. Verschickt wird nur der Name. Wer nach 1960 geboren ist, wird ausgelassen. Von selbst sucht Astwerk nur nach Personen mit Geburtsjahr oder Verstorbenen.</p>
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-block:12px"><label class="hint">Nachname russisch<input id="ruL" autocomplete="off" autocorrect="off" spellcheck="false" lang="ru"></label><label class="hint">Vorname russisch<input id="ruF" autocomplete="off" autocorrect="off" spellcheck="false" lang="ru"></label></div>
   <p class="hint">Vorgeschlagene Schreibweise, bitte prüfen. Mehrere Vornamen trennst du mit Komma.</p>
   <div class="acts"><button class="btn" data-a="find1">Diese Person suchen</button><button class="btn q" data-a="findAll">Ganzen Baum suchen</button></div>
@@ -121,6 +125,7 @@ main{flex:1;position:relative;overflow:hidden}
 nav{flex:none;display:flex;background:var(--card);padding:4px 4px max(4px,env(safe-area-inset-bottom))}
 nav button{flex:1;display:grid;justify-items:center;gap:1px;font-size:14px;font-weight:500;color:var(--soft);padding:6px 0;border-radius:14px 5px 14px 5px}
 nav button[aria-current]{background:var(--page);color:var(--ink);font-weight:800}
+nav button{position:relative}nav .bd{position:absolute;top:0;left:calc(50% + 6px);font-size:13px;line-height:20px;min-width:20px;height:20px;padding:0 5px}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:92%;background:var(--page);color:var(--ink);border-radius:30px 10px 0 0;overflow:auto}
 dialog::backdrop{background:#06120ccc}
@@ -155,7 +160,7 @@ form label.c{display:flex;gap:10px;align-items:center;font-size:17px;color:var(-
 <button data-t="tree" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="12" cy="19" r="3"/><path d="M6 8c0 4 6 3 6 8M18 8c0 4-6 3-6 8"/></svg>Baum</button>
 <button data-t="list"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20a7 7 0 0114 0M16 4.5a4 4 0 010 7M18 14.5a7 7 0 014 5.5"/></svg>Personen</button>
 <button data-t="days"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v5M16 2v5"/></svg>Tage</button>
-<button data-t="arch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>Archive</button>
+<button data-t="arch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>Archive<span class="bd" id="navB" hidden></span></button>
 <button data-t="more"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>Mehr</button>
 </nav>
 <dialog id="sheet"><div id="sheetIn"></div></dialog>
@@ -279,7 +284,7 @@ function draw(){
  const paths=L.map(([a,b,c,d,w,s])=>`<path d="M${a} ${b}${s===3?`V${b+H/2}C${a} ${d-GY*.4} ${c} ${d-GY*.6} ${c} ${d}`:s===2?`C0 -40 ${c} -40 ${c} 0`:s?`L${c} ${d}`:`C${a} ${b+(d-b)*.6} ${c} ${b+(d-b)*.4} ${c} ${d}`}" stroke-width="${w}"/>`).join('');
  $('world').innerHTML=`<svg width="1" height="1">${rings}<g fill="none" stroke="var(--branch)" stroke-linecap="round">${paths}</g></svg>`+N.map(({p,x,y,f})=>{
   const u=par(p).some(a=>!on.has(a.id)),d=kids(p).some(a=>!on.has(a.id));
-  return`<button class="p${f?' me':''}" style="left:${x-W/2}px;top:${y}px" data-a="open" data-id="${esc(p.id)}">${av(p)}<b>${esc(name(p))}</b><small>${esc(life(p))}</small>${u?'<i class="u" title="Weitere Vorfahren">↑</i>':''}${d?'<i class="d" title="Weitere Nachkommen">↓</i>':''}</button>`}).join('');
+  return`<button class="p${f?' me':''}" style="left:${x-W/2}px;top:${y}px" data-a="open" data-id="${esc(p.id)}">${av(p)}<b>${esc(name(p))}</b><small>${esc(life(p))}</small>${u?'<i class="u" title="Weitere Vorfahren">↑</i>':''}${d?'<i class="d" title="Weitere Nachkommen">↓</i>':''}${badge(p)}</button>`}).join('');
  if(drawn!==focus){drawn=focus;mem.set(LS+'.focus',focus);fit(true)}
 }
 const apply=()=>$('world').style.transform=`translate(${T.x}px,${T.y}px) scale(${T.k})`;
@@ -309,10 +314,11 @@ function render(){
  document.querySelectorAll('nav button').forEach(b=>b.dataset.t===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  if(!ready)return;
  $('title').textContent=meta.title||'Astwerk';$('sub').textContent=(n===1?'1 Person':n+' Personen')+(sync&&!demo?' · '+syncShort():'');
+ navBadge();$('ask').hidden=!(auto===null&&canAuto()&&tab==='tree'&&Object.values(P).some(fits));$('zoom').hidden=!n||!$('ask').hidden;autoLater();
  if(tab==='tree'&&n)draw();if(tab==='list')list();if(tab==='days')days();if(tab==='arch')arch();if(tab==='more')more();
 }
 function list(){const q=$('q').value.trim().toLowerCase(),r=sorted().filter(p=>!q||[p.first,p.last,p.maiden,p.bornAt,p.diedAt,p.job,p.born,p.died].join(' ').toLowerCase().includes(q));
- $('listOut').innerHTML=r.map(p=>`<button class="row" data-a="open" data-id="${esc(p.id)}">${av(p)}<span><b>${esc(name(p))}</b><small>${esc([life(p),p.bornAt].filter(Boolean).join(' · '))}</small></span><em>${esc(kin(p))}</em></button>`).join('')||`<p class="hint" style="padding:18px 0">${q?'Niemand gefunden. Versuch nur einen Teil des Namens.':'Noch keine Personen. Trag dich im Baum als Erstes ein.'}</p>`;
+ $('listOut').innerHTML=r.map(p=>`<button class="row" data-a="open" data-id="${esc(p.id)}">${av(p)}<span><b>${esc(name(p))}</b><small>${esc([life(p),p.bornAt].filter(Boolean).join(' · '))}</small></span>${badge(p)}<em>${esc(kin(p))}</em></button>`).join('')||`<p class="hint" style="padding:18px 0">${q?'Niemand gefunden. Versuch nur einen Teil des Namens.':'Noch keine Personen. Trag dich im Baum als Erstes ein.'}</p>`;
  if(!q)$('listOut').insertAdjacentHTML('beforeend','<div class="acts"><button class="btn" data-a="first">Person hinzufügen</button></div>')}
 const dm=s=>{const m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})?/.exec((s||'').trim());return m&&+m[2]<=12&&+m[1]<=31?[+m[1],+m[2],+m[3]||0]:null};
 function days(){const now=new Date(),t=new Date(now.getFullYear(),now.getMonth(),now.getDate()),A=[];
@@ -356,26 +362,54 @@ const saveRu=p=>{const l=split($('ruL').value).join(', '),f=split($('ruF').value
 
 /* Offene Liste (MediaWiki): Seitentitel sind „Nachname Vorname Vatersname (Geburtsjahr)“ */
 const OL='https://ru.openlist.wiki/',HIT=new Map();let run=0,runTxt='';
-async function ol(q){const r=await fetch(OL+'api.php?'+new URLSearchParams({action:'query',format:'json',origin:'*',...q}));if(!r.ok)throw new Error('Offene Liste '+r.status);const j=await r.json();if(j.error)throw new Error(j.error.info||'Offene Liste');return j.query||{}}
+/* Erst fetch mit CORS, sonst JSONP. JSONP führt fremden Code aus, deshalb nur in einem abgeschotteten iframe ohne Zugriff auf Astwerk-Daten. */
+let olWay='';
+function jsonp(q){return new Promise((ok,no)=>{const u=JSON.stringify(OL+'api.php?'+new URLSearchParams({...q,action:'query',format:'json',callback:'cb'})).replace(/</g,'\\u003c'),i=document.createElement('iframe');i.sandbox='allow-scripts';i.hidden=true;
+ const end=(f,v)=>{clearTimeout(t);removeEventListener('message',on);i.remove();f(v)},on=e=>{if(e.source!==i.contentWindow)return;e.data&&typeof e.data==='object'&&e.data.j?end(ok,e.data.j):end(no,new Error('Offene Liste nicht erreichbar'))},t=setTimeout(()=>end(no,new Error('Offene Liste antwortet nicht')),15000);
+ addEventListener('message',on);i.srcdoc=`<script>function cb(j){parent.postMessage({j},'*')}var s=document.createElement('script');s.src=${u};s.onerror=function(){parent.postMessage(0,'*')};document.documentElement.appendChild(s)<\/script>`;document.body.append(i)})}
+async function ol(q){let j;if(olWay!=='jsonp')try{const r=await fetch(OL+'api.php?'+new URLSearchParams({action:'query',format:'json',origin:'*',...q}));if(!r.ok)throw Object.assign(new Error('Offene Liste '+r.status),{status:r.status});j=await r.json();olWay='cors'}catch(e){if(e.status||olWay==='cors')throw e}
+ if(!j){j=await jsonp(q);olWay='jsonp'}if(j.error)throw new Error(String(j.error.info||j.error));return j.query||{}}
 const low=s=>s.toLowerCase().replace(/ё/g,'е');
 async function findOne(p){const n=ruOf(p),y=+year(p.born)||0,about=/um|ca|etwa|vor|nach/i.test(p.born||''),dads=par(p).filter(q=>q.sex!=='w').flatMap(q=>ruOf(q).f).map(low),out=new Map();
  for(const l of n.l.slice(0,3))for(const f of(n.f.length?n.f:['']).slice(0,3)){const L=l[0].toUpperCase()+l.slice(1),q=await ol({list:'allpages',apprefix:L+(f?' '+f[0].toUpperCase()+f.slice(1):' '),aplimit:500});
   for(const a of q.allpages||[]){const m=/^(\S+)\s+(\S+)(?:\s+([^\s(]+))?.*?(?:\((\d{4}))?/.exec(a.title),Y=+(/\((\d{4})/.exec(a.title)||[])[1]||0;if(!m||low(m[1])!==low(L))continue;if(f&&low(m[2])!==low(f))continue;
    let s=0;const why=[];if(y&&Y){const d=Math.abs(y-Y);if(d>(about?6:2))continue;s+=d?1:3;why.push(d?`Geburtsjahr ${Y} statt ${y}`:'Geburtsjahr passt')}
    const pat=m[3]&&low(m[3]);if(dads.length&&pat){const ok=dads.some(d=>pat.startsWith(d.replace(/(ий|ей|ай|й|ь|а|я)$/,'').slice(0,5)));if(ok){s+=2;why.push('Vatersname passt')}else s-=1}
-   if(!s&&!(y===0&&!dads.length)&&!f)continue;if((p.no||[]).includes(a.pageid)||(p.src||[]).some(x=>x.id===a.pageid))continue;out.set(a.pageid,{id:a.pageid,t:a.title,s,why:why.join(', ')||'nur der Name passt',c:''})}}
+   if(!s&&!(y===0&&!dads.length)&&!f)continue;if((p.no||[]).includes(a.pageid)||(p.src||[]).some(x=>x.id===a.pageid))continue;out.set(+a.pageid,{id:+a.pageid,t:String(a.title),s,why:why.join(', ')||'nur der Name passt',c:''})}}
  const all=[...out.values()].sort((a,b)=>b.s-a.s||a.t.localeCompare(b.t)),l=all.slice(0,12);l.more=all.length-l.length;
  if(l.length)try{const q=await ol({prop:'categories',pageids:l.map(x=>x.id).join('|'),cllimit:500});for(const x of l)x.c=(q.pages?.[x.id]?.categories||[]).map(c=>c.title.replace(/^[^:]+:/,'')).filter(c=>!/^(Все мартирологи|Формуляр)$/.test(c)).slice(0,3).join(', ')}catch(e){console.warn(e)}
- HIT.set(p.id,l);return l}
-async function find(ids){const me=++run;let done=0,skip=0;HIT.clear();runErr=false;
- try{for(const i of ids){const p=P[i];if(!p)continue;if(+year(p.born)>1960||!ruOf(p).l.length){skip++;continue}runTxt=`Suche ${name(p)} (${done+skip+1} von ${ids.length}) …`;hits();await findOne(p);done++;if(me!==run)return;if(ids.length>1)await new Promise(r=>setTimeout(r,500))}
-  const n=[...HIT.values()].reduce((a,l)=>a+l.length,0);runTxt=(n?`${n} mögliche Treffer. Gleicher Name heißt noch nicht dieselbe Person, prüfe Geburtsort und Vatersname.`:'Keine Treffer. Probier eine andere russische Schreibweise.')+(skip?` ${skip} ausgelassen (nach 1960 geboren oder ohne Nachnamen).`:'')}
+ HIT.set(p.id,l);KEEP[p.id]={sig:sig(p),at:Date.now(),l:[...l],more:l.more};mem.set(LS+'.hits',KEEP);return l}
+async function find(ids){const me=++run;let done=0,skip=0,shown=[];SHOW=ids;runErr=false;
+ try{for(const i of ids){const p=P[i];if(!p)continue;if(+year(p.born)>1960||!ruOf(p).l.length){skip++;continue}runTxt=`Suche ${name(p)} (${done+skip+1} von ${ids.length}) …`;hits();shown.push(await findOne(p));done++;if(me!==run)return;if(ids.length>1)await new Promise(r=>setTimeout(r,500))}
+  const n=shown.reduce((a,l)=>a+l.length,0);runTxt=(n?`${n} mögliche Treffer. Gleicher Name heißt noch nicht dieselbe Person, prüfe Geburtsort und Vatersname.`:'Keine Treffer. Probier eine andere russische Schreibweise.')+(skip?` ${skip} ausgelassen (nach 1960 geboren oder ohne Nachnamen).`:'')}
  catch(e){console.warn(e);if(me===run)runTxt=window.claude?.use?'In der Claude-Version ist die automatische Suche gesperrt. Nimm dafür Astwerk auf deinem Home-Bildschirm.':'Die Offene Liste ist gerade nicht erreichbar. Tippe auf einen Namen, dann öffnet sich ihre Namensliste an der richtigen Stelle.';runErr=me===run}
  hits()}
 const olFrom=p=>{const n=ruOf(p);return n.l.flatMap(l=>(n.f.length?n.f:['']).map(f=>{const t=(l+' '+f).trim();return[t,OL+'Special:AllPages?from='+encodeURIComponent(t)]}))};let runErr=false;
 const olUrl=t=>OL+encodeURIComponent(t.replace(/ /g,'_'));
-function hits(){$('findTxt').textContent=runTxt;const ep=P[$('who').value];$('findOut').innerHTML=(runErr&&ep?`<div class="acts">${olFrom(ep).map(([t,u])=>`<a class="btn q" lang="ru" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(u)}">${esc(t)}</a>`).join('')}</div>`:'')+[...HIT].filter(([i,l])=>P[i]&&l.length).map(([i,l])=>`<h3>${esc(name(P[i]))}</h3>`+l.map(x=>`<div class="row" style="flex-wrap:wrap"><span style="flex:1 1 100%"><b lang="ru">${esc(x.t)}</b><small>${esc([x.why,x.c].filter(Boolean).join(' · '))}</small></span><a class="btn q" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(olUrl(x.t))}">Ansehen</a><button class="btn" data-a="hitOk" data-id="${esc(i)}" data-o="${x.id}">Passt</button><button class="btn q" data-a="hitNo" data-id="${esc(i)}" data-o="${x.id}">Passt nicht</button></div>`).join('')+(l.more>0?`<p class="hint">${l.more} weitere. Trag Geburtsjahr oder Vater ein, dann wird die Liste kürzer.</p>`:'')).join('')}
-function hit(d,ok){const l=HIT.get(d.id),x=l?.find(x=>x.id===+d.o);if(!x)return;const p=structuredClone(P[d.id]);if(ok)p.src=[...(p.src||[]),{id:x.id,t:x.t}];else p.no=[...(p.no||[]),x.id];const m=l.more;const n=l.filter(y=>y!==x);n.more=m;HIT.set(d.id,n);commit({[d.id]:p});if(ok)toast('Bei '+name(p)+' als Fundstelle gespeichert')}
+/* Selbst suchen: gemerkt wird je Person, womit zuletzt gesucht wurde (sig). Neu gesucht wird bei geänderten Angaben oder nach 30 Tagen. */
+let KEEP=mem.get(LS+'.hits')||{},auto=mem.get(LS+'.auto'),SHOW=null,aBusy=false,aErr=0,aT;
+for(const i in KEEP){const l=[...KEEP[i].l];l.more=KEEP[i].more||0;HIT.set(i,l)}
+const canAuto=()=>local&&!demo&&!window.claude?.use;
+const sig=p=>canon([ruOf(p),year(p.born),par(p).filter(q=>q.sex!=='w').map(q=>ruOf(q).f)]);
+const fits=p=>ruOf(p).l.length&&ruOf(p).f.length&&(+year(p.born)?+year(p.born)<=1960:p.dead||p.died);
+const open=(p,x)=>!(p.no||[]).includes(x.id)&&!(p.src||[]).some(y=>y.id===x.id);
+const strong=p=>demo?[]:(HIT.get(p.id)||[]).filter(x=>x.s>=3&&open(p,x));
+const badge=p=>{const n=strong(p).length;return n?`<i class="bd" aria-label="${n} mögliche Treffer im Archiv">${n}</i>`:''};
+const due=()=>Object.values(P).filter(p=>fits(p)&&(KEEP[p.id]?.sig!==sig(p)||Date.now()-KEEP[p.id].at>2592e6));
+function autoLater(ms=4000){clearTimeout(aT);if(auto&&canAuto())aT=setTimeout(autoRun,ms)}
+async function autoRun(){if(!auto||!canAuto()||aBusy||document.hidden||!navigator.onLine||Date.now()-aErr<9e5)return;aBusy=true;
+ try{for(let n=0;n<60;n++){const p=due()[0];if(!p||!auto||!canAuto()||document.hidden)break;autoTxt(p);const had=strong(p).length;await findOne(p);if(P[p.id]&&strong(P[p.id]).length!==had)softRender();await new Promise(r=>setTimeout(r,1500))}aErr=0}
+ catch(e){console.warn(e);const first=!aErr;aErr=Date.now();if(first)toast('Die Offene Liste ist gerade nicht erreichbar. Astwerk versucht es später wieder.')}
+ aBusy=false;autoTxt();navBadge()}
+function softRender(){if(tab==='tree')draw();else if(tab==='list')list();else if(tab==='arch')hits();navBadge()}
+function navBadge(){const n=Object.values(P).reduce((a,p)=>a+strong(p).length,0);$('navB').hidden=!n;$('navB').textContent=n>99?'99+':n}
+function autoTxt(p){const el=$('autoTxt'),all=Object.values(P).filter(fits),d=due().length,last=Math.max(0,...Object.values(KEEP).map(k=>k.at));$('autoCb').checked=!!auto;$('autoCb').disabled=!canAuto();
+ el.textContent=!canAuto()?'Das geht nur in Astwerk auf deinem Home-Bildschirm, nicht hier.':!auto?'Ausgeschaltet.':p?`Sucht gerade nach ${name(p)}, noch ${d} offen.`:aErr?'Die Offene Liste war zuletzt nicht erreichbar. Neuer Versuch in etwa 15 Minuten oder über „Diese Person suchen“.':!all.length?'Noch niemand zum Suchen da. Trag bei Eltern und Großeltern das Geburtsjahr ein.':d?`${d} Personen warten auf die Suche.`:`${all.length} ${all.length===1?'Person':'Personen'} durchsucht, zuletzt ${clock(last)}.`}
+function setAuto(v){auto=v;mem.set(LS+'.auto',v);aErr=0;render();autoTxt();autoLater(300)}
+const hitRow=(i,x)=>`<div class="row" style="flex-wrap:wrap"><span style="flex:1 1 100%"><b lang="ru">${esc(x.t)}</b><small>${esc([x.why,x.c].filter(Boolean).join(' · '))}</small></span><a class="btn q" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(olUrl(x.t))}">Ansehen</a><button class="btn" data-a="hitOk" data-id="${esc(i)}" data-o="${x.id}">Passt</button><button class="btn q" data-a="hitNo" data-id="${esc(i)}" data-o="${x.id}">Passt nicht</button></div>`;
+function hits(){$('findTxt').textContent=runTxt;autoTxt(aBusy?due()[0]:null);const ep=P[$('who').value],L=(SHOW||Object.keys(P)).map(i=>P[i]).filter(Boolean).map(p=>[p,SHOW?(HIT.get(p.id)||[]).filter(x=>open(p,x)):strong(p)]).filter(x=>x[1].length);
+ $('findOut').innerHTML=(runErr&&ep?`<div class="acts">${olFrom(ep).map(([t,u])=>`<a class="btn q" lang="ru" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(u)}">${esc(t)}</a>`).join('')}</div>`:'')+L.map(([p,l])=>`<h3>${esc(name(p))}</h3>`+l.map(x=>hitRow(p.id,x)).join('')+(SHOW&&HIT.get(p.id).more>0?`<p class="hint">${HIT.get(p.id).more} weitere. Trag Geburtsjahr oder Vater ein, dann wird die Liste kürzer.</p>`:'')).join('')}
+function hit(d,ok){const x=HIT.get(d.id)?.find(x=>x.id===+d.o);if(!x||!P[d.id])return;const p=structuredClone(P[d.id]);if(ok)p.src=[...(p.src||[]),{id:x.id,t:x.t}];else p.no=[...(p.no||[]),x.id];const sh=$('sheet').open;commit({[d.id]:p});if(sh)person(d.id);else if(ok)toast('Bei '+name(p)+' als Fundstelle gespeichert')}
 const ruD=d=>/^\d/.test(d)?d:(/^vor/i.test(d)?'до ':/^nach/i.test(d)?'после ':'около ')+year(d);
 function letter(){const p=P[$('who').value];if(!p)return toast('Wähle zuerst eine Person.');const n=ruOf(p),me=P[meta.me],rel=me&&kin(p),dad=par(p).map(q=>[ruOf(q).l[0],ruOf(q).f[0]].filter(Boolean).join(' ')).filter(Boolean),RU={Vater:'мой отец',Mutter:'моя мать','Großvater':'мой дедушка','Großmutter':'моя бабушка','Urgroßvater':'мой прадедушка','Urgroßmutter':'моя прабабушка'};
  const t=['Здравствуйте!','','Я составляю родословную своей семьи и прошу найти в фондах вашего архива сведения о моём родственнике или моей родственнице:','',`Фамилия, имя: ${[n.l.join(' / '),n.f.join(' / ')].join(' ')}`,`В латинской записи: ${name(p)}${p.maiden?' ('+p.maiden+')':''}`,p.born&&'Дата рождения: '+ruD(p.born),p.bornAt&&'Место рождения: '+p.bornAt,p.died&&'Дата смерти: '+ruD(p.died),p.diedAt&&'Место смерти: '+p.diedAt,dad.length&&'Родители: '+dad.join(', '),RU[rel]&&'Родство: '+RU[rel],'','Меня интересуют записи о рождении, браке и смерти, а также документы о переселении или спецпоселении.','','Пожалуйста, сообщите, есть ли у вас такие документы, какие подтверждения родства нужны, сколько стоит поиск и можно ли получить копии по электронной почте. Я живу в Германии.','','С уважением,',me?name(me):'','[Адрес, телефон]'].filter(x=>x!==false&&x!=null&&x!==0&&x!==undefined).join('\n');
@@ -392,6 +426,7 @@ function person(id){const p=P[id];if(!p)return;form=null;const rows=[['Geboren',
  const add=[par(p).length<2&&!par(p).some(q=>q.sex==='m')&&['parent','Vater','m'],par(p).length<2&&!par(p).some(q=>q.sex==='w')&&['parent','Mutter','w'],['partner','Partner/in'],['child','Kind'],['sibling','Geschwister']].filter(Boolean);
  show(`<div class="top">${src(p.photo)?`<button class="phb" data-a="view" data-id="${esc(id)}" aria-label="Foto groß ansehen">${av(p)}</button>`:av(p)}<div><h2>${esc(name(p))}</h2><p class="hint">${esc(kin(p)||life(p))}</p></div>${X}</div>
  <div class="acts"><button class="btn" data-a="center" data-id="${esc(id)}">Im Baum zeigen</button><button class="btn q" data-a="edit" data-id="${esc(id)}">Bearbeiten</button></div>
+ ${strong(p).length?`<h3>Mögliche Treffer im Archiv</h3><p class="hint">Gleicher Name und passendes Jahr, aber noch nicht sicher dieselbe Person. Schau unter „Ansehen“ auf den Geburtsort.</p>${strong(p).map(x=>hitRow(id,x)).join('')}`:''}
  ${rows.length?`<dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>`:''}
  <h3>Hinzufügen</h3><div class="chips">${add.map(([k,t,x])=>`<button data-a="add" data-k="${k}" data-s="${x||''}" data-id="${esc(id)}"><b>+ ${t}</b></button>`).join('')}</div>
  ${p.src?.length?`<h3>Fundstellen</h3><div class="chips">${p.src.map(x=>`<a class="btn q" lang="ru" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(olUrl(String(x.t)))}">${esc(x.t)}</a>`).join('')}</div>`:''}${grp('Eltern',par(p))}${grp('Partner',mates(p))}${grp('Kinder',kids(p))}${grp('Geschwister',sibs(p))}`)}
@@ -600,7 +635,7 @@ function endDemo(){demo=false;({P,meta,focus}=real);mem.set(LS+'.focus',focus);r
 const mid=()=>[$('stage').clientWidth/2,$('stage').clientHeight/2];
 const ACT={open:d=>person(d.id),close:()=>$('sheet').close(),center:d=>{focus=d.id;drawn='';tab='tree';$('sheet').close();render()},edit:d=>edit(d.id),add:d=>edit(null,{k:d.k,of:d.id,s:d.s||''}),first:()=>edit(null),
  ort:d=>{$(d.id).value=d.v;$(ORT[d.id]).innerHTML=''},
- find1:()=>{const p=P[$('who').value];if(p){saveRu(p);find([p.id])}},findAll:()=>find(sorted().map(p=>p.id)),hitOk:d=>hit(d,true),hitNo:d=>hit(d,false),letter,
+ autoOn:()=>setAuto(true),autoOff:()=>setAuto(false),find1:()=>{const p=P[$('who').value];if(p){saveRu(p);find([p.id])}},findAll:()=>find(sorted().map(p=>p.id)),hitOk:d=>hit(d,true),hitNo:d=>hit(d,false),letter,
  copyLetter:()=>navigator.clipboard.writeText($('l_t').value).then(()=>{$('sheet').close();toast('Brief kopiert')},()=>toast('Kopieren hat nicht geklappt.')),
  view:d=>viewOpen(d.id),viewX:()=>$('view').close(),viewIn:()=>viewZoom(1.6),viewOut:()=>viewZoom(1/1.6),cropGo:cropOpen,cropNo:()=>$('crop').close(),
  cropOk:()=>{if(form&&C)form.crop=[C.x/C.w,C.y/C.h,1/C.z].map(v=>+v.toFixed(4));$('crop').close();showPhoto()},noPhoto:()=>{form.photo='';form.crop=undefined;showPhoto()},
@@ -618,7 +653,8 @@ $('sheetIn').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='
 $('sheetIn').addEventListener('change',e=>{const i=e.target.id;if(i==='pic'){photo(e.target.files[0]);e.target.value=''}if(i==='f_dead')$('dd').style.display=e.target.checked?'contents':'none';if(i==='f_ex')$('fresh').style.display=e.target.value?'none':'contents'});
 $('sheetIn').addEventListener('input',e=>{if(ORT[e.target.id])suggest(e.target.id)});
 $('sheetIn').addEventListener('focusin',e=>{if(e.target.matches('input,select,textarea'))for(const i in ORT)if(i!==e.target.id&&$(ORT[i]))$(ORT[i]).innerHTML=''});
-$('q').addEventListener('input',list);$('who').addEventListener('change',()=>{links();hits()});
+$('q').addEventListener('input',list);$('autoCb').addEventListener('change',e=>setAuto(e.target.checked));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoLater()});$('who').addEventListener('change',()=>{links();hits()});
 $('tname').addEventListener('change',e=>{meta.title=e.target.value.trim();saveMeta();render()});$('meSel').addEventListener('change',e=>{meta.me=e.target.value;saveMeta();render()});
 $('file').addEventListener('change',e=>{read(e.target.files[0]);e.target.value=''});
 /* Zustand über neue Versionen hinweg */
