@@ -105,6 +105,8 @@ main{flex:1;position:relative;overflow:hidden;--nav:calc(90px + env(safe-area-in
  .row em{font-style:normal;font-weight:700;color:var(--leaf);text-align:right}
  .acts{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
  .nums{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px;background:var(--panel);border:1px solid var(--edge);border-radius:28px;padding:18px}
+ .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:12px}.two .btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:26px;text-decoration:none}.two svg{width:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ .page footer{margin-top:30px;padding-top:16px;border-top:1px solid var(--line)}
  .nums div{font-size:14px;font-weight:500}.nums b{display:block;font-size:32px;line-height:1}
  </style>
  <section id="list" class="view page" hidden><h2>Personen</h2><input id="q" type="search" placeholder="Name, Ort oder Beruf suchen" aria-label="Personen suchen"><div id="listOut"></div></section>
@@ -124,7 +126,10 @@ main{flex:1;position:relative;overflow:hidden;--nav:calc(90px + env(safe-area-in
   <div id="syncBox" hidden><h3>Automatisches Backup und Sync</h3><p class="hint" id="syncTxt" role="status"></p><div class="acts" id="syncActs"></div></div>
   <h3>Sichern und übertragen</h3><p class="hint">GEDCOM ist das Austauschformat fast aller Ahnenprogramme. Fotos stecken nur in der vollständigen Sicherung.</p>
   <div class="acts"><button class="btn" data-a="json">Vollständige Sicherung</button><button class="btn q" data-a="ged">GEDCOM speichern</button><button class="btn q" data-a="import">Datei einlesen</button></div><p class="hint" id="where"></p>
-  <h3>Astwerk unterstützen</h3><p class="hint">Astwerk ist kostenlos und ohne Werbung. Wenn es dir gefällt, freue ich mich über einen Kaffee.</p><div class="acts"><a class="btn" id="coffee" target="_blank" rel="noopener" href="https://buymeacoffee.com/borisenok" style="text-decoration:none">Kaffee spendieren</a></div></section>
+  <h3>Astwerk unterstützen</h3><p class="hint">Astwerk ist kostenlos und ohne Werbung. Wenn es dir gefällt, spendier mir einen Kaffee oder zeig es weiter. Beim Teilen geht nur der Link zur App raus, nicht dein Stammbaum.</p>
+  <div class="two"><a class="btn" id="coffee" target="_blank" rel="noopener" href="https://buymeacoffee.com/borisenok"><svg viewBox="0 0 24 24"><path d="M4 9h13v6a5 5 0 01-5 5H9a5 5 0 01-5-5zM17 11h1.500a2.500 2.500 0 010 5H17M8 3v3M12.500 3v3"/></svg>Kaffee spendieren</a><button class="btn q" data-a="share"><svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>Weitersagen</button></div>
+  <div id="verBox" hidden><h3>Updates</h3><p class="hint" id="verTxt" role="status"></p><div class="acts"><button class="btn q" data-a="upd">Nach Update suchen</button></div></div>
+  <footer class="hint">© 2026 Dennis Hermann. Alle Rechte vorbehalten.<br>Ortsdaten: Open-Meteo und GeoNames (CC BY 4.0). Schrift: Inter (SIL Open Font License).</footer></section>
 </main>
 <style>
 nav{position:fixed;z-index:4;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom)*.6);margin:auto;max-width:520px;padding:0 14px;display:flex;gap:10px}
@@ -191,6 +196,7 @@ input:not([type=checkbox],[type=range]),select{height:48px}
 <input id="file" type="file" hidden aria-label="Datei einlesen">
 <script>
 {
+const VER='2026.12.25-3'; // bei jeder Veröffentlichung ändern, sonst bemerken offene Apps das Update nicht
 const $=i=>document.getElementById(i),LS='astwerk.v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mem={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
@@ -269,6 +275,7 @@ async function boot(){
   navigator.storage?.persist?.().catch(()=>{});
   if(isSecureContext)navigator.serviceWorker?.register('sw.js').catch(e=>console.warn(e));
   $('install').hidden=!/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.standalone===true;
+  startUpdates();
   return goLocal('Gespeichert wird nur auf diesem Gerät. Mach ab und zu eine vollständige Sicherung.')}
  const late=setTimeout(()=>{if(!ready)$('sub').textContent='Das Laden dauert länger als sonst …'},10000);
  claude.use('assets').then(a=>assets=a);claude.use('downloads').then(d=>downloads=d);
@@ -655,6 +662,27 @@ function startSync(){if(!local||window.claude?.use)return;syncNow();
  document.addEventListener('visibilitychange',syncNow);
  addEventListener('storage',async e=>{if(e.key===LS&&!demo){await loadLocal();render()}if(e.key===LS+'.sync'){sync=mem.get(LS+'.sync');render()}})}
 
+/* ---------- Automatisches Update ----------
+   Vergleicht VER mit der veröffentlichten index.html. Neu geladen wird erst, wenn nichts offen ist und alles gespeichert wurde. */
+let newVer='',uT,uAt=0,uState='';
+const SS={get(k){try{return JSON.parse(sessionStorage.getItem(LS+k))}catch{return null}},set(k,v){try{sessionStorage.setItem(LS+k,JSON.stringify(v));return true}catch{return false}}};
+function verTxt(){$('verTxt').textContent=`Version ${VER}. ${uState||'Neue Versionen lädt Astwerk von selbst.'}`}
+async function checkUpdate(byHand){
+ if(!byHand&&Date.now()-uAt<6e4)return;uAt=Date.now();if(byHand){uState='Suche läuft …';verTxt()}
+ try{const r=await fetch('./',{cache:'no-cache'}),v=r.ok&&/const VER='([\w.-]+)'/.exec(await r.text())?.[1];if(!v)throw 0;
+  const t=SS.get('.tried');if(v!==VER&&!(t?.v===v&&Date.now()-t.at<6e5)){newVer=v;uState='Neue Version gefunden, sie wird gleich geladen.';applyUpdate()}
+  else uState=v===VER?'Du hast die neueste Version.':'Das Update ist noch unterwegs. Astwerk versucht es in ein paar Minuten wieder.'}
+ catch{uState=byHand?'Keine Verbindung. Versuch es später noch einmal.':''}verTxt()}
+function applyUpdate(){clearTimeout(uT);if(!newVer)return;const a=document.activeElement;
+ if(document.querySelector('dialog[open]')||a?.matches?.('input,textarea,select')||!$('toast').hidden||busy||saving.size||demo||!store()||!SS.set('.tried',{v:newVer,at:Date.now(),from:VER,tab})){uT=setTimeout(applyUpdate,3000);return}
+ location.reload()}
+function startUpdates(){$('verBox').hidden=false;verTxt();const t=SS.get('.tried');
+ if(t&&t.from!==VER){if(t.tab)tab=t.tab;setTimeout(()=>toast('Astwerk wurde aktualisiert'),900);try{sessionStorage.removeItem(LS+'.tried')}catch{}}
+ setTimeout(checkUpdate,4000);setInterval(()=>{if(!document.hidden)checkUpdate()},9e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()})}
+async function share(){const d={title:'Astwerk',text:'Astwerk: dein Stammbaum als App, kostenlos und ohne Werbung.',url:'https://borisenok-hermann.github.io/Astwerk/'};
+ if(navigator.share&&!window.claude?.use)try{return await navigator.share(d)}catch(e){if(e?.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(d.url);toast('Link kopiert. Füg ihn in eine Nachricht ein.')}catch{toast('Der Link lautet: borisenok-hermann.github.io/Astwerk')}}
+
 /* ---------- Beispiel ---------- */
 function startDemo(){real={P,meta,focus};demo=true;const R=[['a','Jonas','Lindhof','m','21.06.1988','Bremen','','d e','b','Tischler'],['b','Mara','Lindhof','w','02.11.1990','Oldenburg','','','','Lehrerin','Petersen'],['c','Emil','Lindhof','m','09.04.2018','Bremen','','a b'],['c2','Ida','Lindhof','w','30.01.2021','Bremen','','a b'],['s','Nele','Lindhof','w','17.09.1992','Bremen','','d e'],['d','Karsten','Lindhof','m','05.02.1957','Bremen','','f g','e','Schiffbauer'],['e','Renate','Lindhof','w','28.12.1960','Verden','','h i','','Buchhändlerin','Brockmann'],['f','Wilhelm','Lindhof','m','1926','Vegesack','1999','k l','g','Hafenlotse'],['g','Hanna','Lindhof','w','11.08.1930','Stade','2014','','','','Ohlsen'],['h','Georg','Brockmann','m','um 1931','Verden','2003','','i','Müller'],['i','Elfriede','Brockmann','w','1935','Achim','','','','','Tietjen'],['k','Hinrich','Lindhof','m','1894','Vegesack','1961','','l','Fischer'],['l','Meta','Lindhof','w','1899','Worpswede','1978','','','','Bruns'],['t','Dieter','Lindhof','m','1954','Bremen','','f g']];
  P={};for(const[id,first,last,sex,born,bornAt,died,pa='',pt='',job='',maiden='']of R)P[id]={id,first,last,sex,born,bornAt,died,diedAt:'',dead:!!died,job,maiden,note:'',photo:'',parents:pa?pa.split(' '):[],partners:pt?pt.split(' '):[]};meta={title:'Familie Lindhof',me:'a'};focus='a';drawn='';tab='tree';render()}
@@ -666,7 +694,7 @@ const ACT={open:d=>person(d.id),close:()=>$('sheet').close(),center:d=>{focus=d.
  ort:d=>{$(d.id).value=d.v;$(ORT[d.id]).innerHTML=''},
  autoOn:()=>setAuto(true),autoOff:()=>setAuto(false),find1:()=>{const p=P[$('who').value];if(p){saveRu(p);find([p.id])}},findAll:()=>find(sorted().map(p=>p.id)),hitOk:d=>hit(d,true),hitNo:d=>hit(d,false),letter,
  copyLetter:()=>navigator.clipboard.writeText($('l_t').value).then(()=>{$('sheet').close();toast('Brief kopiert')},()=>toast('Kopieren hat nicht geklappt.')),
- plus,home:()=>ACT.center({id:meta.me}),view:d=>viewOpen(d.id),viewX:()=>$('view').close(),viewIn:()=>viewZoom(1.6),viewOut:()=>viewZoom(1/1.6),cropGo:cropOpen,cropNo:()=>$('crop').close(),
+ plus,share,upd:()=>checkUpdate(true),home:()=>ACT.center({id:meta.me}),view:d=>viewOpen(d.id),viewX:()=>$('view').close(),viewIn:()=>viewZoom(1.6),viewOut:()=>viewZoom(1/1.6),cropGo:cropOpen,cropNo:()=>$('crop').close(),
  cropOk:()=>{if(form&&C)form.crop=[C.x/C.w,C.y/C.h,1/C.z].map(v=>+v.toFixed(4));$('crop').close();showPhoto()},noPhoto:()=>{form.photo='';form.crop=undefined;showPhoto()},
  pick:()=>canPhoto()?$('pic').click():ferr('Fotos kann nur hinzufügen, wer diese Seite bearbeiten darf.'),
  unlink:d=>{const a=structuredClone(P[d.id]),b=structuredClone(P[d.o]);a.parents=(a.parents||[]).filter(i=>i!==d.o);a.partners=(a.partners||[]).filter(i=>i!==d.o);b.partners=(b.partners||[]).filter(i=>i!==d.id);$('sheet').close();commit({[d.id]:a,[d.o]:b},'Verbindung gelöst')},
