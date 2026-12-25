@@ -4,6 +4,7 @@
 
 Stammbaum-App fürs iPhone und den Browser: kostenlos, ohne Werbung, ohne Konto.
 
+- Glasdesign mit Morgenhimmel im Hellmodus und Abendhimmel im Dunkelmodus
 - Baum mit Fotos zum Schieben und Zoomen, bis zu vier Generationen hoch und runter
 - Verwandtschaft wird automatisch benannt (Großonkel, Cousine 2. Grades …)
 - Fotos groß ansehen und zoomen, Ausschnitt fürs runde Bild frei wählbar
@@ -24,6 +25,6 @@ Sicherungen und GEDCOM-Dateien gehören nicht in dieses öffentliche Repo.
 
 ## Technik
 
-Eine einzige `index.html` ohne Build-Schritt, dazu Manifest, Service Worker, Icons und die Schrift Alegreya Sans (SIL Open Font License).
+Eine einzige `index.html` ohne Build-Schritt, dazu Manifest, Service Worker, Icons und die Schrift Inter (SIL Open Font License).
 
 [Kaffee spendieren](https://buymeacoffee.com/borisenok)
