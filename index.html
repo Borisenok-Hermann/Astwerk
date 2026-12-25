@@ -99,8 +99,16 @@ main{flex:1;position:relative;overflow:hidden}
  </style>
  <section id="list" class="view page" hidden><h2>Personen</h2><input id="q" type="search" placeholder="Name, Ort oder Beruf suchen" aria-label="Personen suchen"><div id="listOut"></div></section>
  <section id="days" class="view page" hidden><h2>Familientage</h2><div id="daysOut"></div></section>
- <section id="arch" class="view page" hidden><h2>In Archiven suchen</h2><p class="hint">Wähle eine Person. Bei FamilySearch wird der Name gleich mitgesucht, bei den anderen kopierst du ihn und fügst ihn dort ein.</p>
-  <div class="acts" style="flex-wrap:nowrap"><select id="who" aria-label="Person"></select><button class="btn" data-a="copyName" style="flex:none">Kopieren</button></div><div id="archOut"></div></section>
+ <section id="arch" class="view page" hidden><h2>In Archiven suchen</h2>
+  <label for="who">Person</label><select id="who"></select>
+  <h3>Automatische Suche</h3><p class="hint">Astwerk durchsucht die „Offene Liste“, ein russischsprachiges Verzeichnis der Opfer politischer Verfolgung in der Sowjetunion, darunter viele Deportierte. Verschickt wird nur der Name. Wer nach 1960 geboren ist, wird ausgelassen.</p>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-block:12px"><label class="hint">Nachname russisch<input id="ruL" autocomplete="off" autocorrect="off" spellcheck="false" lang="ru"></label><label class="hint">Vorname russisch<input id="ruF" autocomplete="off" autocorrect="off" spellcheck="false" lang="ru"></label></div>
+  <p class="hint">Vorgeschlagene Schreibweise, bitte prüfen. Mehrere Vornamen trennst du mit Komma.</p>
+  <div class="acts"><button class="btn" data-a="find1">Diese Person suchen</button><button class="btn q" data-a="findAll">Ganzen Baum suchen</button></div>
+  <p class="hint" id="findTxt" role="status"></p><div id="findOut"></div>
+  <h3>Anfrage ans Archiv</h3><p class="hint">Kirchen- und Standesamtsbücher sind in Kasachstan meist nicht online. Dafür schreibst du dem Archiv. Astwerk füllt den Brief auf Russisch aus.</p>
+  <div class="acts"><button class="btn q" data-a="letter">Brief erstellen</button><button class="btn q" data-a="copyName">Name kopieren</button></div>
+  <div id="archOut"></div></section>
  <section id="more" class="view page" hidden><h2>Mein Baum</h2><div class="nums" id="nums"></div>
   <h3>Einstellungen</h3><label for="tname">Name des Baums</label><input id="tname" maxlength="60" placeholder="Unsere Familie"><label for="meSel" style="display:block;margin-top:12px">Das bin ich</label><select id="meSel"></select>
   <div id="syncBox" hidden><h3>Automatisches Backup und Sync</h3><p class="hint" id="syncTxt" role="status"></p><div class="acts" id="syncActs"></div></div>
@@ -310,7 +318,16 @@ function days(){const now=new Date(),t=new Date(now.getFullYear(),now.getMonth()
  for(const p of Object.values(P))for(const[k,l]of[['born','Geburtstag'],['died','Todestag']]){const d=dm(p[k]);if(!d)continue;let x=new Date(t.getFullYear(),d[1]-1,d[0]);if(x<t)x=new Date(t.getFullYear()+1,d[1]-1,d[0]);A.push({p,x,l,k,n:d[2]?x.getFullYear()-d[2]:0,in:Math.round((x-t)/864e5)})}
  A.sort((a,b)=>a.x-b.x);
  $('daysOut').innerHTML=A.map(a=>{const dead=a.p.dead||a.p.died;return`<button class="row" data-a="open" data-id="${esc(a.p.id)}">${av(a.p)}<span><b>${esc(name(a.p))}</b><small>${a.n?(a.k==='born'?(dead?`${a.n}. Geburtstag (verstorben)`:`wird ${a.n}`):`${a.n}. Todestag`):a.l}</small></span><em>${a.in===0?'heute':a.in===1?'morgen':a.x.toLocaleDateString('de-DE',{day:'numeric',month:'long'})}</em></button>`}).join('')||'<p class="hint">Sobald jemand ein volles Geburtsdatum hat, zum Beispiel 14.03.1952, steht der Tag hier.</p>'}
-const ARCH=[['FamilySearch','Weltweite Urkunden, kostenlos mit Anmeldung',p=>'https://www.familysearch.org/search/record/results?'+new URLSearchParams({'q.givenName':p?.first||'','q.surname':p?.maiden||p?.last||''})],
+const ARCH=[['Kasachstan und Sowjetunion',[
+['Deutsche in Kasachstan','Listen der in die Kasachische SSR deportierten Deutschen, noch unvollständig, Suche auf Russisch','https://de-archiv.kz/de/baza-dannyh'],
+['Offene Liste','Verfolgte in der Sowjetunion, auf Russisch','https://ru.openlist.wiki/'],
+['Staatsarchiv Nordkasachstan','Archiv in Petropawlowsk, Auskunft auf Antrag','https://skoarhiv.kz/ru/'],
+['eGov Kasachstan','Archivauskunft online beantragen, nur mit kasachischer Anmeldung','https://www.gov.kz/services/3014?lang=ru'],
+['Präsidentenarchiv Kasachstan','Politische Akten ab 1918','https://archive.president.kz/ru/'],
+['Bundesarchiv invenio','Einwandererzentralstelle: „Suche ohne Anmeldung“, dann „Namenssuche“','https://invenio.bundesarchiv.de/invenio/login.xhtml'],
+['Forum VGD','Größeres russisches Ahnenforum mit Kasachstan-Themen','https://forum.vgd.ru/']]],
+['Deutschland und weltweit',[
+['FamilySearch','Weltweite Urkunden, kostenlos mit Anmeldung',p=>'https://www.familysearch.org/search/record/results?'+new URLSearchParams({'q.givenName':p?.first||'','q.surname':p?.maiden||p?.last||''})],
 ['GEDBAS','Stammbäume anderer Forscher (Verein für Computergenealogie)','https://gedbas.genealogy.net/'],
 ['Verlustlisten Erster Weltkrieg','Gefallene, Verwundete und Vermisste der deutschen Armee','https://des.genealogy.net/eingabe-verlustlisten/search/index'],
 ['Matricula','Eingescannte Kirchenbücher, vor allem katholisch','https://data.matricula-online.eu/de/'],
@@ -318,9 +335,49 @@ const ARCH=[['FamilySearch','Weltweite Urkunden, kostenlos mit Anmeldung',p=>'ht
 ['Die Maus Bremen','Bremer Standesamtsregister, Ortsfamilienbücher, Passregister','https://die-maus-bremen.info/'],
 ['Bremer Passagierlisten','Auswanderer über Bremerhaven','https://www.passagierlisten.de/'],
 ['Arolsen Archives','Verfolgte und Zwangsarbeiter der NS-Zeit','https://collections.arolsen-archives.org/'],
-['Volksbund Gräbersuche','Deutsche Kriegstote beider Weltkriege','https://www.volksbund.de/']];
-function arch(){const s=$('who'),v=s.value||focus;s.innerHTML=opts(v)||'<option value="">Noch keine Personen</option>';links()}
-function links(){const p=P[$('who').value];$('archOut').innerHTML=ARCH.map(([n,t,u])=>`<a class="row" target="_blank" rel="noopener" href="${esc(typeof u==='function'?u(p):u)}"><span><b>${n}</b><small>${t}</small></span><em>Öffnen</em></a>`).join('')}
+['Volksbund Gräbersuche','Deutsche Kriegstote beider Weltkriege','https://www.volksbund.de/']]]];
+let ruFor='';
+function arch(){const s=$('who'),v=P[s.value]?s.value:focus;s.innerHTML=opts(v)||'<option value="">Noch keine Personen</option>';links();hits()}
+function links(){const p=P[$('who').value];if(document.activeElement!==$('ruL')&&document.activeElement!==$('ruF')||ruFor!==p?.id){ruFor=p?.id;const n=p?ruOf(p):null;$('ruL').value=n?n.l.join(', '):'';$('ruF').value=n?n.f.join(', '):''}
+ $('archOut').innerHTML=ARCH.map(([h,l])=>`<h3>${h}</h3>`+l.map(([n,t,u])=>`<a class="row" target="_blank" rel="noopener" href="${esc(typeof u==='function'?u(p):u)}"><span><b>${n}</b><small>${t}</small></span><em>Öffnen</em></a>`).join('')).join('')}
+
+/* Russische Schreibweise: Vorschlag nach Regeln, vom Nutzer korrigierbar und in p.ru gespeichert */
+const VN={adam:'Адам',adolf:'Адольф',albert:'Альберт',alexander:'Александр',aleksandr:'Александр',alexej:'Алексей',aleksej:'Алексей',alfred:'Альфред',alma:'Альма',amalia:'Амалия',andreas:'Андрей,Андреас',andrej:'Андрей',andrei:'Андрей',anna:'Анна',anton:'Антон',arthur:'Артур',artur:'Артур',august:'Август',barbara:'Варвара,Барбара',berta:'Берта',christian:'Христиан,Кристиан',christina:'Христина,Кристина',daniel:'Даниил,Даниель',david:'Давид',dimitri:'Дмитрий',dmitri:'Дмитрий',eduard:'Эдуард',ekaterina:'Екатерина',elena:'Елена',elisabeth:'Елизавета',elsa:'Эльза',emilia:'Эмилия',emma:'Эмма',erna:'Эрна',ernst:'Эрнст',eugen:'Евгений',eva:'Ева',ferdinand:'Фердинанд',franz:'Франц',frieda:'Фрида',friedrich:'Фридрих,Федор',georg:'Георгий,Егор',gottfried:'Готфрид',gottlieb:'Готлиб',gustav:'Густав',heinrich:'Генрих,Андрей',helena:'Елена',helene:'Елена',hermann:'Герман',ida:'Ида',igor:'Игорь',irene:'Ирина',irina:'Ирина',irma:'Ирма',ivan:'Иван',iwan:'Иван',jakob:'Яков',jekaterina:'Екатерина',johann:'Иван,Иоганн',johannes:'Иван,Иоганнес',josef:'Иосиф',joseph:'Иосиф',karl:'Карл',katharina:'Екатерина,Катарина',konrad:'Кондрат,Конрад',konstantin:'Константин',leo:'Лев,Лео',leonhard:'Леонгард',lidia:'Лидия',lydia:'Лидия',ludmila:'Людмила',ludwig:'Людвиг',luise:'Луиза',margarethe:'Маргарита',margarita:'Маргарита',maria:'Мария',martha:'Марта',martin:'Мартин,Мартын',matthias:'Матвей,Матиас',michael:'Михаил',michail:'Михаил',natalia:'Наталья,Наталия',nikolai:'Николай',nikolaj:'Николай',nikolaus:'Николай',nina:'Нина',olga:'Ольга',oskar:'Оскар',otto:'Отто',paul:'Павел,Пауль',pavel:'Павел',peter:'Петр',philipp:'Филипп',pjotr:'Петр',reinhold:'Рейнгольд',robert:'Роберт',rosa:'Роза',rudolf:'Рудольф',samuel:'Самуил',sergei:'Сергей',sergej:'Сергей',sofia:'Софья,София',sophie:'Софья,София',stefan:'Степан',svetlana:'Светлана',tamara:'Тамара',tatjana:'Татьяна',theodor:'Федор,Теодор',valentina:'Валентина',viktor:'Виктор',vladimir:'Владимир',waldemar:'Владимир,Вальдемар',wassili:'Василий',wilhelm:'Вильгельм,Василий',wladimir:'Владимир',woldemar:'Владимир,Вольдемар'};
+function toRu(w){w=(w||'').trim();if(!w||/[а-яё]/i.test(w))return w;let t=w.toLowerCase();const sl=/(ov|ova|ow|owa|ev|eva|ew|ewa|in|ina|ko|sky|ski|skij|skaja|skaya|uk)$/.test(t);
+ const R=[['schtsch','щ'],['shch','щ'],['tsch','ч'],['sch',sl?'ш':'ш'],['zh','ж'],['kh','х'],['sh','ш'],['ch',sl?'ч':'х'],['ck','к'],['ph','ф'],['th','т'],['tz','ц'],['ts','ц'],['dt$','дт'],['qu','кв'],['x','кс'],['skij$','ский'],['sk[yi]$','ский'],['skaj?ya?$','ская'],['äu','ей'],['eu','ей'],['ei','ей'],['ey','ей'],['ai','ай'],['ay','ай'],['ie','и'],['([aeou])h(?=[^aeiouäöü]|$)','$1'],['j[aä]','я'],['ju','ю'],['je','е'],['jo','ё'],['ya','я'],['yu','ю'],['yo','ё'],['ye','е'],['^s(?=[aeiouäöü])',sl?'с':'з'],['^sp','шп'],['^st',sl?'ст':'шт'],['ß','сс'],['^v',sl?'в':'ф'],['nn$','н'],['l(?=[^aeiouäöüяюеёил]|$)',sl?'л':'ль'],['^e','э']];
+ for(const[a,b]of R)t=t.replace(new RegExp(a,'g'),b);
+ const M={a:'а',b:'б',c:'к',d:'д',e:'е',f:'ф',g:'г',h:'г',i:'и',j:'й',k:'к',l:'л',m:'м',n:'н',o:'о',p:'п',r:'р',s:'с',t:'т',u:'у',v:'в',w:'в',y:sl?'ы':'и',z:sl?'з':'ц','ä':'е','ö':'е','ü':'ю'};
+ return t.replace(/[a-zäöü]/g,c=>M[c]).replace(/(^|-)./g,c=>c.toUpperCase())}
+const split=v=>[...new Set(String(v||'').split(',').map(x=>x.trim()).filter(Boolean))];
+const firstRu=n=>{n=(n||'').trim().split(/\s+/)[0]||'';return VN[n.toLowerCase()]?split(VN[n.toLowerCase()]):n?[toRu(n)]:[]};
+const ruOf=p=>({l:p.ru?.l?split(p.ru.l):split([p.maiden,p.last].filter(Boolean).map(toRu).join(',')),f:p.ru?.f!=null?split(p.ru.f):firstRu(p.first)});
+const saveRu=p=>{const l=split($('ruL').value).join(', '),f=split($('ruF').value).join(', '),o=ruOf(p);if(l===o.l.join(', ')&&f===o.f.join(', '))return;commit({[p.id]:{...structuredClone(p),ru:{l,f}}})};
+
+/* Offene Liste (MediaWiki): Seitentitel sind „Nachname Vorname Vatersname (Geburtsjahr)“ */
+const OL='https://ru.openlist.wiki/',HIT=new Map();let run=0,runTxt='';
+async function ol(q){const r=await fetch(OL+'api.php?'+new URLSearchParams({action:'query',format:'json',origin:'*',...q}));if(!r.ok)throw new Error('Offene Liste '+r.status);const j=await r.json();if(j.error)throw new Error(j.error.info||'Offene Liste');return j.query||{}}
+const low=s=>s.toLowerCase().replace(/ё/g,'е');
+async function findOne(p){const n=ruOf(p),y=+year(p.born)||0,about=/um|ca|etwa|vor|nach/i.test(p.born||''),dads=par(p).filter(q=>q.sex!=='w').flatMap(q=>ruOf(q).f).map(low),out=new Map();
+ for(const l of n.l.slice(0,3))for(const f of(n.f.length?n.f:['']).slice(0,3)){const L=l[0].toUpperCase()+l.slice(1),q=await ol({list:'allpages',apprefix:L+(f?' '+f[0].toUpperCase()+f.slice(1):' '),aplimit:500});
+  for(const a of q.allpages||[]){const m=/^(\S+)\s+(\S+)(?:\s+([^\s(]+))?.*?(?:\((\d{4}))?/.exec(a.title),Y=+(/\((\d{4})/.exec(a.title)||[])[1]||0;if(!m||low(m[1])!==low(L))continue;if(f&&low(m[2])!==low(f))continue;
+   let s=0;const why=[];if(y&&Y){const d=Math.abs(y-Y);if(d>(about?6:2))continue;s+=d?1:3;why.push(d?`Geburtsjahr ${Y} statt ${y}`:'Geburtsjahr passt')}
+   const pat=m[3]&&low(m[3]);if(dads.length&&pat){const ok=dads.some(d=>pat.startsWith(d.replace(/(ий|ей|ай|й|ь|а|я)$/,'').slice(0,5)));if(ok){s+=2;why.push('Vatersname passt')}else s-=1}
+   if(!s&&!(y===0&&!dads.length)&&!f)continue;if((p.no||[]).includes(a.pageid)||(p.src||[]).some(x=>x.id===a.pageid))continue;out.set(a.pageid,{id:a.pageid,t:a.title,s,why:why.join(', ')||'nur der Name passt',c:''})}}
+ const all=[...out.values()].sort((a,b)=>b.s-a.s||a.t.localeCompare(b.t)),l=all.slice(0,12);l.more=all.length-l.length;
+ if(l.length)try{const q=await ol({prop:'categories',pageids:l.map(x=>x.id).join('|'),cllimit:500});for(const x of l)x.c=(q.pages?.[x.id]?.categories||[]).map(c=>c.title.replace(/^[^:]+:/,'')).filter(c=>!/^(Все мартирологи|Формуляр)$/.test(c)).slice(0,3).join(', ')}catch(e){console.warn(e)}
+ HIT.set(p.id,l);return l}
+async function find(ids){const me=++run;let done=0,skip=0;HIT.clear();
+ try{for(const i of ids){const p=P[i];if(!p)continue;if(+year(p.born)>1960||!ruOf(p).l.length){skip++;continue}runTxt=`Suche ${name(p)} (${done+skip+1} von ${ids.length}) …`;hits();await findOne(p);done++;if(me!==run)return;if(ids.length>1)await new Promise(r=>setTimeout(r,500))}
+  const n=[...HIT.values()].reduce((a,l)=>a+l.length,0);runTxt=(n?`${n} mögliche Treffer. Gleicher Name heißt noch nicht dieselbe Person, prüfe Geburtsort und Vatersname.`:'Keine Treffer. Probier eine andere russische Schreibweise.')+(skip?` ${skip} ausgelassen (nach 1960 geboren oder ohne Nachnamen).`:'')}
+ catch(e){console.warn(e);if(me===run)runTxt=window.claude?.use?'In der Claude-Version ist die automatische Suche gesperrt. Nimm dafür Astwerk auf deinem Home-Bildschirm.':'Die Offene Liste ist gerade nicht erreichbar. Öffne sie weiter unten direkt und such dort von Hand.'}
+ hits()}
+const olUrl=t=>OL+encodeURIComponent(t.replace(/ /g,'_'));
+function hits(){$('findTxt').textContent=runTxt;$('findOut').innerHTML=[...HIT].filter(([i,l])=>P[i]&&l.length).map(([i,l])=>`<h3>${esc(name(P[i]))}</h3>`+l.map(x=>`<div class="row" style="flex-wrap:wrap"><span style="flex:1 1 100%"><b lang="ru">${esc(x.t)}</b><small>${esc([x.why,x.c].filter(Boolean).join(' · '))}</small></span><a class="btn q" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(olUrl(x.t))}">Ansehen</a><button class="btn" data-a="hitOk" data-id="${esc(i)}" data-o="${x.id}">Passt</button><button class="btn q" data-a="hitNo" data-id="${esc(i)}" data-o="${x.id}">Passt nicht</button></div>`).join('')+(l.more>0?`<p class="hint">${l.more} weitere. Trag Geburtsjahr oder Vater ein, dann wird die Liste kürzer.</p>`:'')).join('')}
+function hit(d,ok){const l=HIT.get(d.id),x=l?.find(x=>x.id===+d.o);if(!x)return;const p=structuredClone(P[d.id]);if(ok)p.src=[...(p.src||[]),{id:x.id,t:x.t}];else p.no=[...(p.no||[]),x.id];const m=l.more;const n=l.filter(y=>y!==x);n.more=m;HIT.set(d.id,n);commit({[d.id]:p});if(ok)toast('Bei '+name(p)+' als Fundstelle gespeichert')}
+const ruD=d=>/^\d/.test(d)?d:(/^vor/i.test(d)?'до ':/^nach/i.test(d)?'после ':'около ')+year(d);
+function letter(){const p=P[$('who').value];if(!p)return toast('Wähle zuerst eine Person.');const n=ruOf(p),me=P[meta.me],rel=me&&kin(p),dad=par(p).map(q=>[ruOf(q).l[0],ruOf(q).f[0]].filter(Boolean).join(' ')).filter(Boolean),RU={Vater:'мой отец',Mutter:'моя мать','Großvater':'мой дедушка','Großmutter':'моя бабушка','Urgroßvater':'мой прадедушка','Urgroßmutter':'моя прабабушка'};
+ const t=['Здравствуйте!','','Я составляю родословную своей семьи и прошу найти в фондах вашего архива сведения о моём родственнике или моей родственнице:','',`Фамилия, имя: ${[n.l.join(' / '),n.f.join(' / ')].join(' ')}`,`В латинской записи: ${name(p)}${p.maiden?' ('+p.maiden+')':''}`,p.born&&'Дата рождения: '+ruD(p.born),p.bornAt&&'Место рождения: '+p.bornAt,p.died&&'Дата смерти: '+ruD(p.died),p.diedAt&&'Место смерти: '+p.diedAt,dad.length&&'Родители: '+dad.join(', '),RU[rel]&&'Родство: '+RU[rel],'','Меня интересуют записи о рождении, браке и смерти, а также документы о переселении или спецпоселении.','','Пожалуйста, сообщите, есть ли у вас такие документы, какие подтверждения родства нужны, сколько стоит поиск и можно ли получить копии по электронной почте. Я живу в Германии.','','С уважением,',me?name(me):'','[Адрес, телефон]'].filter(x=>x!==false&&x!=null&&x!==0&&x!==undefined).join('\n');
+ show(`<div class="top"><div></div><div><h2>Anfrage auf Russisch</h2><p class="hint">Astwerk bittet darin um Einträge zu Geburt, Heirat und Tod, um Akten zur Umsiedlung und um Auskunft zu Kosten und Nachweisen. Prüf die Angaben und ergänze deine Adresse.</p></div>${X}</div><form id="lf" novalidate><label>Brief<textarea id="l_t" rows="14" lang="ru">${esc(t)}</textarea></label></form><div class="acts"><button class="btn" data-a="copyLetter">Kopieren</button></div><p class="hint">Archiv Nordkasachstan in Petropawlowsk: ArhivSQO@sqo.gov.kz. Offiziell nimmt es Anträge über eGov, persönlich oder per Post an. Frag per Mail, ob es bei einer Anfrage aus Deutschland auch so geht. Für andere Gebiete ist das jeweilige Gebietsarchiv zuständig.</p>`);form=null}
 function more(){const a=Object.values(P);let gen=0;const c={};const dep=(p,s=0)=>s>60?0:c[p.id]??=1+Math.max(0,...par(p).map(q=>dep(q,s+1)));a.forEach(p=>gen=Math.max(gen,dep(p)));const y=a.map(p=>year(p.born)).filter(Boolean).sort()[0];
  $('nums').innerHTML=[[a.length,'Personen'],[gen,'Generationen'],[y||'–','frühestes Jahr']].map(([b,t])=>`<div><b>${esc(b)}</b>${t}</div>`).join('');
  if(document.activeElement!==$('tname'))$('tname').value=meta.title;$('meSel').innerHTML=opts(meta.me,'Nicht festgelegt');syncUI()}
@@ -335,7 +392,7 @@ function person(id){const p=P[id];if(!p)return;form=null;const rows=[['Geboren',
  <div class="acts"><button class="btn" data-a="center" data-id="${esc(id)}">Im Baum zeigen</button><button class="btn q" data-a="edit" data-id="${esc(id)}">Bearbeiten</button></div>
  ${rows.length?`<dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>`:''}
  <h3>Hinzufügen</h3><div class="chips">${add.map(([k,t,x])=>`<button data-a="add" data-k="${k}" data-s="${x||''}" data-id="${esc(id)}"><b>+ ${t}</b></button>`).join('')}</div>
- ${grp('Eltern',par(p))}${grp('Partner',mates(p))}${grp('Kinder',kids(p))}${grp('Geschwister',sibs(p))}`)}
+ ${p.src?.length?`<h3>Fundstellen</h3><div class="chips">${p.src.map(x=>`<a class="btn q" lang="ru" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(olUrl(String(x.t)))}">${esc(x.t)}</a>`).join('')}</div>`:''}${grp('Eltern',par(p))}${grp('Partner',mates(p))}${grp('Kinder',kids(p))}${grp('Geschwister',sibs(p))}`)}
 const LAB={parent:'Elternteil',partner:'Partner/in',child:'Kind',sibling:'Geschwister'};
 function edit(id,rel){ // rel {k,of}
  const p=id?P[id]:{sex:rel?.s||'',last:rel&&rel.k!=='partner'?P[rel.of].last:''},o=rel&&P[rel.of];form={id,rel,photo:p.photo||'',crop:p.crop};
@@ -453,7 +510,7 @@ function fromGed(t){const I={},F={};let r=null,s='';for(const raw of t.replace(/
 async function save(fn,data){try{if(downloads)await downloads.save({filename:fn,data});else if(!window.claude?.use){const f=new File([data],fn,{type:fn.endsWith('.json')?'application/json':'text/plain'});if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=fn;a.click()}else toast('Speichern geht in dieser Ansicht nicht. Öffne die Seite im Browser.')}catch(e){if(e?.name!=='AbortError'&&!/declin|cancel|denied/i.test(e?.code||''))toast('Die Datei wurde nicht gespeichert.')}}
 async function backup(){const out=structuredClone(P);for(const p of Object.values(out)){const u=src(p.photo);if(u.startsWith('/_blob/'))try{const b=await(await fetch(u)).blob();p.photo=await new Promise((r,j)=>{const f=new FileReader;f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(b)})}catch{}}
  await save('Astwerk-Sicherung.json',JSON.stringify({app:'astwerk',v:1,meta,people:out}))}
-const clean=o=>{const n={};for(const[i,p]of Object.entries(o||{}))if(/^[\w-]+$/.test(i)&&i!=='__proto__'&&p&&typeof p==='object')n[i]={...p,id:i,parents:(Array.isArray(p.parents)?p.parents:[]).map(String).slice(0,2),partners:(Array.isArray(p.partners)?p.partners:[]).map(String),...(p.crop?{crop:cropOf(p.crop)}:{})};return n};
+const clean=o=>{const n={};for(const[i,p]of Object.entries(o||{}))if(/^[\w-]+$/.test(i)&&i!=='__proto__'&&p&&typeof p==='object')n[i]={...p,id:i,parents:(Array.isArray(p.parents)?p.parents:[]).map(String).slice(0,2),partners:(Array.isArray(p.partners)?p.partners:[]).map(String),...(p.crop?{crop:cropOf(p.crop)}:{}),...(Array.isArray(p.src)?{src:p.src.filter(x=>x&&x.t).map(x=>({id:+x.id||0,t:String(x.t)}))}:{}),...(Array.isArray(p.no)?{no:p.no.map(Number)}:{}),...(p.ru?{ru:{l:String(p.ru.l||''),f:String(p.ru.f||'')}}:{})};return n};
 async function read(file){if(!file)return;try{const t=await file.text();let n,m=null;
   if(t.trim()[0]==='{'){const j=JSON.parse(t);if(j.app!=='astwerk')throw 0;m=j.meta;n=clean(j.people)}else n=fromGed(t);
   const c=Object.keys(n).length;if(!c)throw 0;if(demo)endDemo();toast(c+' Personen werden eingelesen …');
@@ -541,6 +598,8 @@ function endDemo(){demo=false;({P,meta,focus}=real);mem.set(LS+'.focus',focus);r
 const mid=()=>[$('stage').clientWidth/2,$('stage').clientHeight/2];
 const ACT={open:d=>person(d.id),close:()=>$('sheet').close(),center:d=>{focus=d.id;drawn='';tab='tree';$('sheet').close();render()},edit:d=>edit(d.id),add:d=>edit(null,{k:d.k,of:d.id,s:d.s||''}),first:()=>edit(null),
  ort:d=>{$(d.id).value=d.v;$(ORT[d.id]).innerHTML=''},
+ find1:()=>{const p=P[$('who').value];if(p){saveRu(p);find([p.id])}},findAll:()=>find(sorted().map(p=>p.id)),hitOk:d=>hit(d,true),hitNo:d=>hit(d,false),letter,
+ copyLetter:()=>navigator.clipboard.writeText($('l_t').value).then(()=>{$('sheet').close();toast('Brief kopiert')},()=>toast('Kopieren hat nicht geklappt.')),
  view:d=>viewOpen(d.id),viewX:()=>$('view').close(),viewIn:()=>viewZoom(1.6),viewOut:()=>viewZoom(1/1.6),cropGo:cropOpen,cropNo:()=>$('crop').close(),
  cropOk:()=>{if(form&&C)form.crop=[C.x/C.w,C.y/C.h,1/C.z].map(v=>+v.toFixed(4));$('crop').close();showPhoto()},noPhoto:()=>{form.photo='';form.crop=undefined;showPhoto()},
  pick:()=>canPhoto()?$('pic').click():ferr('Fotos kann nur hinzufügen, wer diese Seite bearbeiten darf.'),
@@ -553,7 +612,7 @@ const ACT={open:d=>person(d.id),close:()=>$('sheet').close(),center:d=>{focus=d.
  copyName:()=>{const p=P[$('who').value];if(p)navigator.clipboard.writeText(name(p)).then(()=>toast('Name kopiert'),()=>toast('Kopieren hat nicht geklappt.'))}};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;render();if(tab==='tree')drawn||fit(true);return}const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a]?.(b.dataset);else if(e.target===$('sheet')&&!form)$('sheet').close()});
 $('sheet').addEventListener('close',()=>{form=null});
-$('sheetIn').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='sf'){if(!$('ssave').disabled)connect();return}if(form&&!$('fsave').disabled)submit()});
+$('sheetIn').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='lf')return;if(e.target.id==='sf'){if(!$('ssave').disabled)connect();return}if(form&&!$('fsave').disabled)submit()});
 $('sheetIn').addEventListener('change',e=>{const i=e.target.id;if(i==='pic'){photo(e.target.files[0]);e.target.value=''}if(i==='f_dead')$('dd').style.display=e.target.checked?'contents':'none';if(i==='f_ex')$('fresh').style.display=e.target.value?'none':'contents'});
 $('sheetIn').addEventListener('input',e=>{if(ORT[e.target.id])suggest(e.target.id)});
 $('sheetIn').addEventListener('focusin',e=>{if(e.target.matches('input,select,textarea'))for(const i in ORT)if(i!==e.target.id&&$(ORT[i]))$(ORT[i]).innerHTML=''});
