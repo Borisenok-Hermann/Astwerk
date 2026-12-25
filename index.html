@@ -111,7 +111,7 @@ main{flex:1;position:relative;overflow:hidden;--nav:calc(90px + env(safe-area-in
  <section id="days" class="view page" hidden><h2>Familientage</h2><div id="daysOut"></div></section>
  <section id="arch" class="view page" hidden><h2>In Archiven suchen</h2>
   <label for="who">Person</label><select id="who"></select>
-  <h3>Automatische Suche</h3><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="autoCb" style="width:24px;height:24px;min-height:24px;flex:none;accent-color:var(--acc)">Im Hintergrund selbst suchen</label><p class="hint" id="autoTxt" role="status"></p><p class="hint" style="margin-top:8px">Astwerk durchsucht die „Offene Liste“, ein russischsprachiges Verzeichnis der Opfer politischer Verfolgung in der Sowjetunion, darunter viele Deportierte. Verschickt wird nur der Name. Wer nach 1960 geboren ist, wird ausgelassen. Von selbst sucht Astwerk nur nach Personen mit Geburtsjahr oder Verstorbenen.</p>
+  <h3>Automatische Suche</h3><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="autoCb">Im Hintergrund selbst suchen</label><p class="hint" id="autoTxt" role="status"></p><p class="hint" style="margin-top:8px">Astwerk durchsucht die „Offene Liste“, ein russischsprachiges Verzeichnis der Opfer politischer Verfolgung in der Sowjetunion, darunter viele Deportierte. Verschickt wird nur der Name. Wer nach 1960 geboren ist, wird ausgelassen. Von selbst sucht Astwerk nur nach Personen mit Geburtsjahr oder Verstorbenen.</p>
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-block:12px"><label class="hint">Nachname russisch<input id="ruL" autocomplete="off" autocorrect="off" spellcheck="false" lang="ru"></label><label class="hint">Vorname russisch<input id="ruF" autocomplete="off" autocorrect="off" spellcheck="false" lang="ru"></label></div>
   <p class="hint">Vorgeschlagene Schreibweise, bitte prüfen. Mehrere Vornamen trennst du mit Komma.</p>
   <div class="acts"><button class="btn" data-a="find1">Diese Person suchen</button><button class="btn q" data-a="findAll">Ganzen Baum suchen</button></div>
@@ -154,7 +154,12 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:16px 0}dt{col
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:8px 12px;text-align:left;line-height:1.15}.chips small{display:block;color:var(--soft);font-size:14px}
 form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}form>*,form label{grid-column:1/-1}form label.h{grid-column:auto}
 form label{font-size:15px;color:var(--soft);display:block}form label :is(input,select,textarea){color:var(--ink);margin-top:3px}
-form label.c{display:flex;gap:10px;align-items:center;font-size:17px;color:var(--ink);min-height:44px}label.c input{width:24px;min-height:24px;height:24px;margin:0;flex:none;accent-color:var(--acc)}
+form label.c{display:flex;gap:10px;align-items:center;font-size:17px;color:var(--ink);min-height:44px}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;position:relative;width:52px;height:32px;min-height:32px;margin:0!important;padding:0;border:0;border-radius:16px;background:#7d939f;cursor:pointer;transition:background .2s}
+input[type=checkbox]::before{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0004;transition:transform .2s}
+input[type=checkbox]:checked{background:var(--acc)}input[type=checkbox]:checked::before{transform:translateX(20px)}input[type=checkbox]:disabled{opacity:.5}
+select{-webkit-appearance:none;appearance:none;padding-right:34px;background:linear-gradient(45deg,#0000 50%,var(--soft) 50%) right 19px center/7px 7px no-repeat,linear-gradient(-45deg,#0000 50%,var(--soft) 50%) right 13px center/7px 7px no-repeat,var(--field)}
+input:not([type=checkbox],[type=range]),select{height:48px}
 .sug:empty{display:none}.sug{grid-column:1/-1;margin-top:-6px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;overflow:auto;max-height:290px;overscroll-behavior:contain}.sug p{padding:8px 12px;font-size:15px;color:var(--soft);border-bottom:1px solid var(--line)}
 .sug button{display:block;width:100%;text-align:left;padding:8px 12px;line-height:1.2}.sug button+button{border-top:1px solid var(--line)}.sug small{display:block;color:var(--soft);font-size:14px}
 .err{color:var(--bad);font-weight:700}
