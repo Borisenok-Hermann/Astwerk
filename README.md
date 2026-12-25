@@ -6,6 +6,7 @@ Stammbaum-App fürs iPhone und den Browser: kostenlos, ohne Werbung, ohne Konto.
 
 - Baum mit Fotos zum Schieben und Zoomen, bis zu vier Generationen hoch und runter
 - Verwandtschaft wird automatisch benannt (Großonkel, Cousine 2. Grades …)
+- Fotos groß ansehen und zoomen, Ausschnitt fürs runde Bild frei wählbar
 - Geburts- und Todestage im Überblick
 - Links zu Ahnenarchiven
 - Ortsvorschläge beim Tippen (Open-Meteo, Ortsdaten von [GeoNames](https://www.geonames.org/), CC BY 4.0); verschickt wird nur der getippte Ort
