@@ -103,6 +103,7 @@ main{flex:1;position:relative;overflow:hidden}
   <div class="acts" style="flex-wrap:nowrap"><select id="who" aria-label="Person"></select><button class="btn" data-a="copyName" style="flex:none">Kopieren</button></div><div id="archOut"></div></section>
  <section id="more" class="view page" hidden><h2>Mein Baum</h2><div class="nums" id="nums"></div>
   <h3>Einstellungen</h3><label for="tname">Name des Baums</label><input id="tname" maxlength="60" placeholder="Unsere Familie"><label for="meSel" style="display:block;margin-top:12px">Das bin ich</label><select id="meSel"></select>
+  <div id="syncBox" hidden><h3>Automatisches Backup und Sync</h3><p class="hint" id="syncTxt" role="status"></p><div class="acts" id="syncActs"></div></div>
   <h3>Sichern und übertragen</h3><p class="hint">GEDCOM ist das Austauschformat fast aller Ahnenprogramme. Fotos stecken nur in der vollständigen Sicherung.</p>
   <div class="acts"><button class="btn" data-a="json">Vollständige Sicherung</button><button class="btn q" data-a="ged">GEDCOM speichern</button><button class="btn q" data-a="import">Datei einlesen</button></div><p class="hint" id="where"></p>
   <h3>Astwerk unterstützen</h3><p class="hint">Astwerk ist kostenlos und ohne Werbung. Wenn es dir gefällt, freue ich mich über einen Kaffee.</p><div class="acts"><a class="btn" id="coffee" target="_blank" rel="noopener" href="https://buymeacoffee.com/borisenok" style="text-decoration:none">Kaffee spendieren</a></div></section>
@@ -145,7 +146,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const mem={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
 const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let P={},meta={title:'',me:''},real=null,demo=false,ready=false,tab='tree',focus=mem.get(LS+'.focus')||'',undo=null;
-let db=null,assets=null,downloads=null,local=false,pending={},queue=Promise.resolve(),form=null;
+let D={},sync=mem.get(LS+'.sync'),db=null,assets=null,downloads=null,local=false,pending={},queue=Promise.resolve(),form=null;
 
 /* ---------- Personen und Verwandtschaft ---------- */
 const name=p=>[p.first,p.last].filter(Boolean).join(' ')||'Ohne Namen';
@@ -181,20 +182,20 @@ const av=p=>`<span class="av ${p.sex==='w'?'w':p.sex==='m'?'':'n'}">${src(p.phot
 
 /* ---------- Speichern ---------- */
 function status(t){$('where').textContent=t}
-function store(){if(demo)return true;if(local){const ok=mem.set(LS,{P,meta});if(!ok)toast('Der Speicher dieses Browsers ist voll oder gesperrt.');return ok}}
+function store(){if(demo)return true;if(local){const ok=mem.set(LS,{P,meta,D});if(!ok)toast('Der Speicher dieses Browsers ist voll oder gesperrt.');return ok}}
 function commit(changes,msg){ // {id: person | null}
- const before={};for(const i in changes){before[i]=P[i]?structuredClone(P[i]):null;if(changes[i])P[i]=changes[i];else delete P[i]}
+ const before={};for(const i in changes){before[i]=P[i]?structuredClone(P[i]):null;if(changes[i])P[i]=changes[i];else delete P[i];if(local&&!demo){if(changes[i]){P[i].t=Date.now();delete D[i]}else D[i]=Date.now()}}
  write(changes);if(msg){undo=before;toast(msg,true)}render();
 }
 function write(ch){
- if(demo||local){store();return}
+ if(demo||local){store();later();return}
  if(!db)return;
  for(const i in ch){const v=ch[i]?structuredClone(ch[i]):null,tok={v};pending[i]=tok;
   queue=queue.then(()=>v?db.doc('people/'+i).set(v):db.doc('people/'+i).delete()).catch(e=>{toast('Nicht gespeichert. Prüfe die Verbindung oder ob du hier bearbeiten darfst.');console.warn(e)}).then(()=>{if(pending[i]===tok)delete pending[i]})}
 }
-function saveMeta(){if(demo||local)store();else if(db){const v={...meta};queue=queue.then(()=>db.doc('meta/tree').set(v)).catch(()=>toast('Einstellung wurde nicht gespeichert.'))}}
+function saveMeta(){if(demo||local){if(!demo)meta.t=Date.now();store();later()}else if(db){const v={...meta};queue=queue.then(()=>db.doc('meta/tree').set(v)).catch(()=>toast('Einstellung wurde nicht gespeichert.'))}}
 let tt;function toast(m,u){const t=$('toast');t.firstElementChild.textContent=m;t.lastElementChild.hidden=!u;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,u?8000:4500)}
-function goLocal(note){local=true;const s=mem.get(LS);if(s){P=s.P||{};meta=s.meta||meta}ready=true;status(note);render()}
+function goLocal(note){local=true;const s=mem.get(LS);if(s){P=s.P||{};meta=s.meta||meta;D=s.D||{}}ready=true;status(note);render();startSync()}
 async function boot(){
  if(!window.claude?.use){
   navigator.storage?.persist?.().catch(()=>{});
@@ -268,7 +269,7 @@ function render(){
  for(const v of['tree','list','days','arch','more'])$(v).hidden=v!==tab||(v==='tree'&&e);$('empty').hidden=!(e&&tab==='tree');
  document.querySelectorAll('nav button').forEach(b=>b.dataset.t===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  if(!ready)return;
- $('title').textContent=meta.title||'Astwerk';$('sub').textContent=n===1?'1 Person':n+' Personen';
+ $('title').textContent=meta.title||'Astwerk';$('sub').textContent=(n===1?'1 Person':n+' Personen')+(sync&&!demo?' · '+syncShort():'');
  if(tab==='tree'&&n)draw();if(tab==='list')list();if(tab==='days')days();if(tab==='arch')arch();if(tab==='more')more();
 }
 function list(){const q=$('q').value.trim().toLowerCase(),r=sorted().filter(p=>!q||[p.first,p.last,p.maiden,p.bornAt,p.diedAt,p.job,p.born,p.died].join(' ').toLowerCase().includes(q));
@@ -292,7 +293,7 @@ function arch(){const s=$('who'),v=s.value||focus;s.innerHTML=opts(v)||'<option 
 function links(){const p=P[$('who').value];$('archOut').innerHTML=ARCH.map(([n,t,u])=>`<a class="row" target="_blank" rel="noopener" href="${esc(typeof u==='function'?u(p):u)}"><span><b>${n}</b><small>${t}</small></span><em>Öffnen</em></a>`).join('')}
 function more(){const a=Object.values(P);let gen=0;const c={};const dep=(p,s=0)=>s>60?0:c[p.id]??=1+Math.max(0,...par(p).map(q=>dep(q,s+1)));a.forEach(p=>gen=Math.max(gen,dep(p)));const y=a.map(p=>year(p.born)).filter(Boolean).sort()[0];
  $('nums').innerHTML=[[a.length,'Personen'],[gen,'Generationen'],[y||'–','frühestes Jahr']].map(([b,t])=>`<div><b>${esc(b)}</b>${t}</div>`).join('');
- if(document.activeElement!==$('tname'))$('tname').value=meta.title;$('meSel').innerHTML=opts(meta.me,'Nicht festgelegt')}
+ if(document.activeElement!==$('tname'))$('tname').value=meta.title;$('meSel').innerHTML=opts(meta.me,'Nicht festgelegt');syncUI()}
 
 /* ---------- Personenblatt und Formular ---------- */
 const X='<button class="x" data-a="close" aria-label="Schließen">×</button>';
@@ -380,13 +381,83 @@ function fromGed(t){const I={},F={};let r=null,s='';for(const raw of t.replace(/
 async function save(fn,data){try{if(downloads)await downloads.save({filename:fn,data});else if(!window.claude?.use){const f=new File([data],fn,{type:fn.endsWith('.json')?'application/json':'text/plain'});if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=fn;a.click()}else toast('Speichern geht in dieser Ansicht nicht. Öffne die Seite im Browser.')}catch(e){if(e?.name!=='AbortError'&&!/declin|cancel|denied/i.test(e?.code||''))toast('Die Datei wurde nicht gespeichert.')}}
 async function backup(){const out=structuredClone(P);for(const p of Object.values(out)){const u=src(p.photo);if(u.startsWith('/_blob/'))try{const b=await(await fetch(u)).blob();p.photo=await new Promise((r,j)=>{const f=new FileReader;f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(b)})}catch{}}
  await save('Astwerk-Sicherung.json',JSON.stringify({app:'astwerk',v:1,meta,people:out}))}
+const clean=o=>{const n={};for(const[i,p]of Object.entries(o||{}))if(/^[\w-]+$/.test(i)&&i!=='__proto__'&&p&&typeof p==='object')n[i]={...p,id:i,parents:(Array.isArray(p.parents)?p.parents:[]).map(String).slice(0,2),partners:(Array.isArray(p.partners)?p.partners:[]).map(String)};return n};
 async function read(file){if(!file)return;try{const t=await file.text();let n,m=null;
-  if(t.trim()[0]==='{'){const j=JSON.parse(t);if(j.app!=='astwerk')throw 0;m=j.meta;n={};for(const[i,p]of Object.entries(j.people||{}))if(/^[\w-]+$/.test(i)&&p&&typeof p==='object')n[i]={...p,id:i,parents:(Array.isArray(p.parents)?p.parents:[]).map(String).slice(0,2),partners:(Array.isArray(p.partners)?p.partners:[]).map(String)}}else n=fromGed(t);
+  if(t.trim()[0]==='{'){const j=JSON.parse(t);if(j.app!=='astwerk')throw 0;m=j.meta;n=clean(j.people)}else n=fromGed(t);
   const c=Object.keys(n).length;if(!c)throw 0;if(demo)endDemo();toast(c+' Personen werden eingelesen …');
+  if(local)for(const p of Object.values(n))if(src(p.photo).length>40000)try{p.photo=(await shrink(await(await fetch(p.photo)).blob())).toDataURL('image/jpeg',.8)}catch{}
   if(!local)for(const p of Object.values(n))if(/^data:image\/(jpeg|png|webp);base64,/.test(p.photo||'')){try{const b=Uint8Array.from(atob(p.photo.split(',')[1]),x=>x.charCodeAt(0));p.photo=(await assets.upload(new Blob([b],{type:/^data:([^;]+)/.exec(p.photo)[1]}))).id}catch{p.photo=P[p.id]?.photo||''}}
   if(m&&!P[meta.me]){meta={title:String(m.title||''),me:String(m.me||'')};saveMeta()}
   if(!P[focus])focus=meta.me&&n[meta.me]?meta.me:Object.keys(n)[0];tab='tree';drawn='';commit(n,c+' Personen eingelesen')}
  catch(e){console.warn(e);toast('Diese Datei kann Astwerk nicht lesen. Es muss eine GEDCOM-Datei oder eine Astwerk-Sicherung sein.')}}
+
+/* ---------- Backup und Sync über ein eigenes privates GitHub-Repo ----------
+   stammbaum.json: {app,v,meta,people,deleted}, Fotos einzeln unter fotos/. Jede Änderung ist ein Commit,
+   also ein Backup. Zusammengeführt wird je Person: die jüngste Änderung (t) gewinnt, Löschungen stehen in deleted. */
+const FILE='stammbaum.json',b64=b=>{let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s)};
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
+let busy=false,again=false,serr='',st,seen={sha:'',R:null,text:''},privOK=false;const refs=new Map(),urls=new Map();
+const clock=t=>{const d=new Date(t),n=new Date(),h=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?h+' Uhr':d.toLocaleDateString('de-DE',{day:'numeric',month:'numeric',year:'numeric'})+', '+h+' Uhr'};
+const syncShort=()=>serr?'Sync gestört, siehe Mehr':busy?'wird abgeglichen':sync.last?'gesichert '+clock(sync.last):'noch nicht gesichert';
+async function gh(p,o={},c=sync){const r=await fetch('https://api.github.com/repos/'+c.repo+p,{method:o.body?'PUT':'GET',cache:'no-store',headers:{Authorization:'Bearer '+c.token,Accept:o.raw?'application/vnd.github.raw+json':'application/vnd.github+json'},body:o.body&&JSON.stringify(o.body)});if(!r.ok)throw Object.assign(new Error('GitHub '+r.status),{status:r.status});return o.raw?r:r.json()}
+async function dir(d){try{return await gh('/contents/'+d)}catch(e){if(e.status!==404)throw e;await gh('');return[]}}
+const why=e=>e.msg||(e.status===401?'GitHub nimmt den Schlüssel nicht mehr an, vermutlich ist er abgelaufen. Verbinde neu mit einem frischen Schlüssel.':e.status===404?'Das Repo wurde nicht gefunden, oder der Schlüssel gilt nicht dafür.':e.status===403||e.status===429?'GitHub verweigert den Zugriff. Der Schlüssel braucht bei „Contents“ das Recht „Read and write“.':e.status?'GitHub antwortet gerade nicht richtig. Astwerk versucht es weiter.':'Keine Verbindung. Der Abgleich wird nachgeholt.');
+async function isPrivate(c){const i=await gh('',{},c);if(!i.private)throw{msg:'Dieses Repo ist öffentlich. Deine Familiendaten wären für alle sichtbar, deshalb lädt Astwerk hier nichts hoch. Nimm ein privates Repo.'}}
+async function ref(u){if(!refs.has(u)){const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(u)))].slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join(''),n='gh:'+h+'.'+/^data:image\/(\w+)/.exec(u)[1];refs.set(u,n);urls.set(n,u)}return refs.get(u)}
+async function pack(){const people=structuredClone(P),o={app:'astwerk',v:2,meta:{...meta},people,deleted:{...D}},ph=new Map();for(const p of Object.values(people))if(/^data:/.test(src(p.photo))){const u=p.photo;p.photo=await ref(u);ph.set(p.photo,u)}return{text:canon(o),ph,n:Object.keys(people).length}}
+async function unpack(text){const j=JSON.parse(text);if(j.app!=='astwerk')throw{msg:'In diesem Repo liegt eine fremde Datei namens '+FILE+'. Nimm ein leeres Repo.'};const n=clean(j.people);
+ for(const p of Object.values(P))if(/^data:/.test(src(p.photo)))await ref(p.photo);
+ for(const p of Object.values(n)){const m=/^gh:(\w+\.(jpeg|png|webp))$/.exec(p.photo||'');if(!m)continue;if(!urls.has(p.photo))try{const b=new Uint8Array(await(await gh('/contents/fotos/'+m[1],{raw:1})).arrayBuffer()),u=`data:image/${m[2]};base64,`+b64(b);urls.set(p.photo,u);refs.set(u,p.photo)}catch(e){if(e.status!==404)throw e}p.photo=urls.get(p.photo)||p.photo}
+ return{people:n,meta:{title:String(j.meta?.title||''),me:String(j.meta?.me||''),...(+j.meta?.t?{t:+j.meta.t}:{})},deleted:Object.fromEntries(Object.entries(j.deleted||{}).filter(([i,t])=>/^[\w-]+$/.test(i)&&+t))}}
+function merge(R){const p={},d={};for(const i of new Set([...Object.keys(P),...Object.keys(D),...Object.keys(R.people),...Object.keys(R.deleted)])){
+  const a=P[i],b=R.people[i],x=Math.max(D[i]||0,R.deleted[i]||0),ta=a?.t||0,tb=b?.t||0,w=!a?b:!b?a:ta>tb?a:tb>ta?b:canon(a)>=canon(b)?a:b;
+  if(w&&(w.t||0)>=x)p[i]=w;else if(x)d[i]=x}
+ const ma=meta.t||0,mb=R.meta.t||0,m=ma>mb||(ma===mb&&meta.me)?meta:R.meta;
+ const ch=canon([p,d,m])!==canon([P,D,meta]);if(ch){P=p;D=d;meta=m;if(!store())throw{msg:'Der Speicher auf diesem Gerät ist voll. Entferne ein paar Fotos.'};if(!P[focus]){focus=meta.me;drawn=''}}return ch}
+function later(){if(sync&&local&&!demo){clearTimeout(st);st=setTimeout(syncNow,3000)}}
+async function syncNow(){
+ if(!sync||!local||demo)return;if(busy){again=true;return}clearTimeout(st);busy=true;again=false;const c=sync;showSync();let changed=false;
+ try{
+  if(!privOK){await isPrivate(c);privOK=true}
+  for(let n=0;;n++){
+   const f=(await dir('')).find(x=>x.name===FILE);
+   if(f&&f.sha!==seen.sha){const t=await(await gh('/git/blobs/'+f.sha,{raw:1})).text();seen={sha:f.sha,R:await unpack(t),text:t}}
+   if(demo||sync!==c)break;
+   if(f&&merge(seen.R))changed=true;
+   const k=await pack();if(f&&k.text===seen.text){done();break}
+   if(!f&&!k.n){done();break}
+   if(k.ph.size){const have=new Set((await dir('fotos')).map(x=>x.name));for(const[r,u]of k.ph)if(!have.has(r.slice(3)))try{await gh('/contents/fotos/'+r.slice(3),{body:{message:'Foto',content:u.split(',')[1]}})}catch(e){if(e.status!==422&&e.status!==409)throw e}}
+   if(sync!==c)break;
+   try{const x=await gh('/contents/'+FILE,{body:{message:`${k.n} ${k.n===1?"Person":"Personen"}, ${device()}`,content:b64(new TextEncoder().encode(k.text)),...(f?{sha:f.sha}:{})}});seen={sha:x.content.sha,R:await unpack(k.text),text:k.text};done();break}
+   catch(e){if((e.status!==409&&e.status!==422)||n>3)throw e;await new Promise(r=>setTimeout(r,400+Math.random()*900))}
+  }
+ }catch(e){console.warn(e);if(sync===c)serr=why(e)}
+ busy=false;if(changed)render();else showSync();if(again)later();
+ function done(){serr='';sync.last=Date.now();mem.set(LS+'.sync',sync)}
+}
+const device=()=>/iPad/.test(navigator.userAgent)?'iPad':/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)?'Android':/Windows/.test(navigator.userAgent)?'Windows':/Mac/.test(navigator.userAgent)?'Mac':'Browser';
+function showSync(){const n=Object.keys(P).length;if(ready&&!demo&&sync)$('sub').textContent=(n===1?'1 Person':n+' Personen')+' · '+syncShort();if(tab==='more')syncUI()}
+function syncUI(){$('syncBox').hidden=!local||!!window.claude?.use||demo;
+ $('syncTxt').textContent=!sync?'Astwerk sichert jede Änderung von selbst und hält deine Geräte auf demselben Stand. Dafür brauchst du ein eigenes privates GitHub-Repo.':serr||(busy?'Wird gerade abgeglichen …':`Verbunden mit ${sync.repo}. ${sync.last?'Zuletzt gesichert: '+clock(sync.last):''}`);
+ $('syncTxt').className=serr?'err':'hint';
+ const B=(a,t,q)=>`<button class="btn${q?' q':''}" data-a="${a}">${t}</button>`;$('syncActs').innerHTML=!sync?B('syncSet','Einrichten'):B('syncGo','Jetzt abgleichen')+B('syncHist','Frühere Stände',1)+B('syncKey','Schlüssel kopieren',1)+(serr?B('syncSet','Neu verbinden',1):'')+B('syncOff','Trennen',1)}
+function syncForm(){form=null;show(`<div class="top"><div></div><div><h2>Backup und Sync einrichten</h2></div>${X}</div>
+ <ol style="padding-left:1.3em;margin:14px 0 0"><li><a href="https://github.com/new?name=Astwerk-Daten&visibility=private" target="_blank" rel="noopener" style="color:var(--leaf);font-weight:700">Privates Repo anlegen</a>, zum Beispiel „Astwerk-Daten“.</li><li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--leaf);font-weight:700">Schlüssel erzeugen</a>: nur für dieses Repo, „Contents“ auf „Read and write“.</li><li>Beides hier eintragen.</li></ol>
+ <form id="sf" novalidate><label>Repo<input id="s_repo" value="${esc(sync?.repo)}" placeholder="dein-name/Astwerk-Daten" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label><label>Schlüssel (beginnt mit github_pat_)<input id="s_key" type="password" autocomplete="off"></label><p class="hint">Der Schlüssel bleibt auf diesem Gerät und geht nur an GitHub.</p><p class="err" id="ferr" role="alert" hidden></p><button class="btn" id="ssave">Verbinden</button></form>`)}
+async function connect(){const repo=$('s_repo').value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/(\.git)?\/*$/,''),token=$('s_key').value.trim(),b=$('ssave');
+ if(!/^[\w.-]+\/[\w.-]+$/.test(repo))return ferr('Schreib das Repo so: dein-name/Astwerk-Daten');if(!token)return ferr('Der Schlüssel fehlt noch.');
+ b.disabled=true;b.textContent='Wird geprüft …';const c={repo,token,last:0};
+ try{await isPrivate(c)}catch(e){b.disabled=false;b.textContent='Verbinden';return ferr(why(e))}
+ sync=c;privOK=true;serr='';seen={sha:'',R:null,text:''};mem.set(LS+'.sync',sync);$('sheet').close();render();await syncNow();toast(serr?'Verbunden, aber der erste Abgleich hat nicht geklappt.':'Backup und Sync sind eingerichtet')}
+async function history(){show(`<div class="top"><div></div><div><h2>Frühere Stände</h2><p class="hint">Tippe auf einen Stand, um ihn zurückzuholen. Der jetzige bleibt ebenfalls erhalten.</p></div>${X}</div><div id="hist" style="margin-top:12px"><p class="hint">Wird geladen …</p></div>`);
+ try{const l=await gh('/commits?per_page=60&path='+FILE);if($('hist'))$('hist').innerHTML=l.map((c,i)=>`<button class="row" data-a="restore" data-id="${esc(c.sha)}"><span><b>${esc(clock(c.commit.committer.date))}</b><small>${esc(c.commit.message)}</small></span><em>${i?'Zurückholen':'aktuell'}</em></button>`).join('')||'<p class="hint">Noch keine Stände.</p>'}catch(e){if($('hist'))$('hist').innerHTML=`<p class="err">${esc(e.status===409?'Noch keine Stände.':why(e))}</p>`}}
+async function restore(id){$('hist').innerHTML='<p class="hint">Wird zurückgeholt …</p>';try{await syncNow();const R=await unpack(await(await gh('/contents/'+FILE+'?ref='+encodeURIComponent(id),{raw:1})).text()),ch={};
+  for(const i of new Set([...Object.keys(P),...Object.keys(R.people)])){const a=R.people[i];if(!a)ch[i]=null;else if(canon({...a,t:0})!==canon({...P[i],t:0}))ch[i]=a}
+  $('sheet').close();drawn='';if(!Object.keys(ch).length)return toast('Dieser Stand ist schon der aktuelle.');if(R.people[R.meta.me]&&!R.people[meta.me]){meta={...meta,me:R.meta.me};saveMeta()}if(!R.people[focus])focus=meta.me;commit(ch,'Früherer Stand zurückgeholt')}catch(e){console.warn(e);if($('hist'))$('hist').innerHTML=`<p class="err">${esc(why(e))}</p>`}}
+function startSync(){if(!local||window.claude?.use)return;syncNow();
+ setInterval(()=>{if(!document.hidden)syncNow()},60000);addEventListener('online',syncNow);
+ document.addEventListener('visibilitychange',syncNow);
+ addEventListener('storage',e=>{if(e.key===LS&&!demo){const s=mem.get(LS);if(s){P=s.P||{};meta=s.meta||meta;D=s.D||{};render()}}if(e.key===LS+'.sync'){sync=mem.get(LS+'.sync');render()}})}
 
 /* ---------- Beispiel ---------- */
 function startDemo(){real={P,meta,focus};demo=true;const R=[['a','Jonas','Lindhof','m','21.06.1988','Bremen','','d e','b','Tischler'],['b','Mara','Lindhof','w','02.11.1990','Oldenburg','','','','Lehrerin','Petersen'],['c','Emil','Lindhof','m','09.04.2018','Bremen','','a b'],['c2','Ida','Lindhof','w','30.01.2021','Bremen','','a b'],['s','Nele','Lindhof','w','17.09.1992','Bremen','','d e'],['d','Karsten','Lindhof','m','05.02.1957','Bremen','','f g','e','Schiffbauer'],['e','Renate','Lindhof','w','28.12.1960','Verden','','h i','','Buchhändlerin','Brockmann'],['f','Wilhelm','Lindhof','m','1926','Vegesack','1999','k l','g','Hafenlotse'],['g','Hanna','Lindhof','w','11.08.1930','Stade','2014','','','','Ohlsen'],['h','Georg','Brockmann','m','um 1931','Verden','2003','','i','Müller'],['i','Elfriede','Brockmann','w','1935','Achim','','','','','Tietjen'],['k','Hinrich','Lindhof','m','1894','Vegesack','1961','','l','Fischer'],['l','Meta','Lindhof','w','1899','Worpswede','1978','','','','Bruns'],['t','Dieter','Lindhof','m','1954','Bremen','','f g']];
@@ -401,11 +472,12 @@ const ACT={open:d=>person(d.id),close:()=>$('sheet').close(),center:d=>{focus=d.
  del:d=>{const ch={[d.id]:null},n=name(P[d.id]);for(const p of Object.values(P))if(p.id!==d.id&&[...(p.parents||[]),...(p.partners||[])].includes(d.id)){const q=structuredClone(p);q.parents=(q.parents||[]).filter(i=>i!==d.id);q.partners=(q.partners||[]).filter(i=>i!==d.id);ch[p.id]=q}
   const was=focus,next=[...par(P[d.id]),...mates(P[d.id]),...kids(P[d.id])][0];$('sheet').close();if(focus===d.id)focus=next?.id||'';commit(ch,n+' gelöscht');undo.focus=was},
  undo:()=>{if(undo){const u=undo;undo=null;if(u.focus){focus=u.focus;delete u.focus}$('toast').hidden=true;commit(u)}},
- zin:()=>zoom(1.3,...mid()),zout:()=>zoom(1/1.3,...mid()),fit:()=>fit(),demoOn:startDemo,demoOff:endDemo,import:()=>$('file').click(),json:backup,ged:()=>save('Astwerk.ged',toGed()),
+ zin:()=>zoom(1.3,...mid()),zout:()=>zoom(1/1.3,...mid()),fit:()=>fit(),demoOn:startDemo,demoOff:endDemo,import:()=>$('file').click(),json:backup,syncSet:syncForm,syncGo:syncNow,syncHist:history,restore:d=>restore(d.id),syncKey:()=>navigator.clipboard.writeText(sync.token).then(()=>toast('Schlüssel kopiert. Gib ihn nur auf deinen eigenen Geräten ein.'),()=>toast('Kopieren hat nicht geklappt.')),
+ syncOff:()=>{sync=null;serr='';try{localStorage.removeItem(LS+'.sync')}catch{}render();toast('Getrennt. Dein Baum bleibt hier und im Repo erhalten.')},ged:()=>save('Astwerk.ged',toGed()),
  copyName:()=>{const p=P[$('who').value];if(p)navigator.clipboard.writeText(name(p)).then(()=>toast('Name kopiert'),()=>toast('Kopieren hat nicht geklappt.'))}};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;render();if(tab==='tree')drawn||fit(true);return}const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a]?.(b.dataset);else if(e.target===$('sheet')&&!form)$('sheet').close()});
 $('sheet').addEventListener('close',()=>{form=null});
-$('sheetIn').addEventListener('submit',e=>{e.preventDefault();if(form&&!$('fsave').disabled)submit()});
+$('sheetIn').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='sf'){if(!$('ssave').disabled)connect();return}if(form&&!$('fsave').disabled)submit()});
 $('sheetIn').addEventListener('change',e=>{const i=e.target.id;if(i==='pic')photo(e.target.files[0]);if(i==='f_dead')$('dd').style.display=e.target.checked?'contents':'none';if(i==='f_ex')$('fresh').style.display=e.target.value?'none':'contents'});
 $('q').addEventListener('input',list);$('who').addEventListener('change',links);
 $('tname').addEventListener('change',e=>{meta.title=e.target.value.trim();saveMeta();render()});$('meSel').addEventListener('change',e=>{meta.me=e.target.value;saveMeta();render()});

@@ -13,7 +13,9 @@ Stammbaum-App fürs iPhone und den Browser: kostenlos, ohne Werbung, ohne Konto.
 
 ## Daten
 
-Alle Eingaben bleiben im Browser des jeweiligen Geräts. Es gibt keinen Server. Auf ein anderes Gerät kommt der Baum über **Mehr → Vollständige Sicherung** und dort **Datei einlesen**.
+Alle Eingaben bleiben im Browser des jeweiligen Geräts, es gibt keinen eigenen Server.
+
+Wer will, richtet unter **Mehr → Automatisches Backup und Sync** ein eigenes **privates** GitHub-Repo ein. Dann wird jede Änderung dort als Commit gesichert, mehrere Geräte bleiben auf demselben Stand und frühere Stände lassen sich zurückholen. Öffentliche Repos lehnt die App ab. Nötig ist ein Fine-grained Token nur für dieses Repo mit „Contents: Read and write“.
 
 Sicherungen und GEDCOM-Dateien gehören nicht in dieses öffentliche Repo.
 
