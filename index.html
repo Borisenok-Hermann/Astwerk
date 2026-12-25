@@ -125,6 +125,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:16px 0}dt{col
 form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}form>*,form label{grid-column:1/-1}form label.h{grid-column:auto}
 form label{font-size:15px;color:var(--soft);display:block}form label :is(input,select,textarea){color:var(--ink);margin-top:3px}
 form label.c{display:flex;gap:10px;align-items:center;font-size:17px;color:var(--ink);min-height:44px}label.c input{width:24px;min-height:24px;height:24px;margin:0;flex:none;accent-color:var(--ground)}
+.sug:empty{display:none}.sug{grid-column:1/-1;margin-top:-6px;background:var(--card);border:1.5px solid var(--line);border-radius:12px 4px 12px 4px;overflow:hidden}
+.sug button{display:block;width:100%;text-align:left;padding:8px 12px;line-height:1.2}.sug button+button{border-top:1px solid var(--line)}.sug small{display:block;color:var(--soft);font-size:14px}
 .err{color:var(--bad);font-weight:700}
 #toast{position:fixed;z-index:9;left:16px;right:16px;bottom:92px;margin:auto;max-width:440px;background:#12291d;color:#fff;border-radius:16px 5px 16px 5px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;min-height:50px}
 #toast button{color:var(--sun);font-weight:800;padding:0 12px}
@@ -317,9 +319,9 @@ function edit(id,rel){ // rel {k,of}
  ${others.length?`<label>Schon im Baum? Dann hier auswählen<select id="f_ex">${opts('','Nein, neue Person')}</select></label>`:''}
  <div id="fresh" style="display:contents">${F('first','Vorname','','h')}${F('last','Nachname','','h')}
  <label class="h">Geschlecht<select id="f_sex">${[['','Keine Angabe'],['w','Weiblich'],['m','Männlich'],['x','Divers']].map(([v,t])=>`<option value="${v}"${(p.sex||'')===v?' selected':''}>${t}</option>`).join('')}</select></label>${F('maiden','Geburtsname','','h')}
- ${F('born','Geboren am','14.03.1952 oder um 1890','h')}${F('bornAt','Geburtsort','','h')}
+ ${F('born','Geboren am','14.03.1952 oder um 1890','h')}${F('bornAt','Geburtsort','','h')}<div class="sug" id="g_bornAt" aria-label="Ortsvorschläge"></div>
  <label class="c"><input type="checkbox" id="f_dead"${p.dead||p.died?' checked':''}>Verstorben</label>
- <div id="dd" style="display:${p.dead||p.died?'contents':'none'}">${F('died','Gestorben am','','h')}${F('diedAt','Sterbeort','','h')}</div>
+ <div id="dd" style="display:${p.dead||p.died?'contents':'none'}">${F('died','Gestorben am','','h')}${F('diedAt','Sterbeort','','h')}<div class="sug" id="g_diedAt" aria-label="Ortsvorschläge"></div></div>
  ${F('job','Beruf')}<label>Notizen und Geschichten<textarea id="f_note" rows="3" maxlength="6000">${esc(p.note)}</textarea></label></div>
  ${pm.length?`<label>Anderer Elternteil<select id="f_other">${pm.map(m=>`<option value="${esc(m.id)}">${esc(name(m))}</option>`).join('')}<option value="">Unbekannt oder jemand anderes</option></select></label>`:''}
  ${lone.length?`<label class="c"><input type="checkbox" id="f_kids" checked>Auch Elternteil von ${esc(lone.map(c=>c.first||name(c)).join(', '))}</label>`:''}
@@ -328,6 +330,15 @@ function edit(id,rel){ // rel {k,of}
  <p class="err" id="ferr" role="alert" hidden></p>
  <button class="btn" id="fsave">Speichern</button>${id?`<button type="button" class="btn q bad" data-a="del" data-id="${esc(id)}">Person löschen</button>`:''}
  </form><input id="pic" type="file" accept="image/*" hidden aria-label="Foto">`)}
+/* Ortssuche: erst Orte aus dem eigenen Baum, dann Open-Meteo/GeoNames. Verschickt wird nur der getippte Ort. */
+const ORT={f_bornAt:'g_bornAt',f_diedAt:'g_diedAt'},found=new Map();let ot;
+function own(q){const c=new Map();for(const p of Object.values(P))for(const o of[p.bornAt,p.diedAt])if(o&&o.toLowerCase().includes(q)&&o.toLowerCase()!==q)c.set(o,(c.get(o)||0)+1);return[...c].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([v])=>({v,t:v,s:'schon in deinem Baum'}))}
+async function lookup(q){if(found.has(q))return found.get(q);const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name:q,count:12,language:'de',format:'json'}));if(!r.ok)throw new Error('Orte '+r.status);
+ const l=((await r.json()).results||[]).filter(o=>/^PPL/.test(o.feature_code||'PPL')).map(o=>{const s=[...new Set([o.admin3,o.admin1,o.country].filter(x=>x&&x!==o.name))];return{v:[o.name,o.admin1!==o.name&&o.admin1,o.country_code!=='DE'&&o.country].filter(Boolean).join(', '),t:o.name,s:s.join(', ')}}).filter((o,i,a)=>a.findIndex(x=>x.v===o.v)===i).slice(0,6);found.set(q,l);return l}
+function suggest(i){const e=$(i),box=$(ORT[i]),q=e.value.trim().toLowerCase();clearTimeout(ot);
+ const put=l=>box.innerHTML=l.map(o=>`<button type="button" data-a="ort" data-id="${i}" data-v="${esc(o.v)}">${esc(o.t)}<small>${esc(o.s)}</small></button>`).join('');
+ const mine=q?own(q):[];put(mine);if(q.length<3||q.includes(','))return;
+ ot=setTimeout(async()=>{try{const l=await lookup(q);if($(i)===e&&e.value.trim().toLowerCase()===q&&document.activeElement===e)put([...mine,...l.filter(o=>!mine.some(m=>m.v===o.v))])}catch(x){console.warn(x)}},300)}
 const canPhoto=()=>local||demo||!!assets;
 const ferr=m=>{const e=$('ferr');if(e){e.textContent=m;e.hidden=false;e.scrollIntoView({block:'nearest'})}};
 function submit(){
@@ -467,6 +478,7 @@ function endDemo(){demo=false;({P,meta,focus}=real);mem.set(LS+'.focus',focus);r
 /* ---------- Bedienung ---------- */
 const mid=()=>[$('stage').clientWidth/2,$('stage').clientHeight/2];
 const ACT={open:d=>person(d.id),close:()=>$('sheet').close(),center:d=>{focus=d.id;drawn='';tab='tree';$('sheet').close();render()},edit:d=>edit(d.id),add:d=>edit(null,{k:d.k,of:d.id,s:d.s||''}),first:()=>edit(null),
+ ort:d=>{$(d.id).value=d.v;$(ORT[d.id]).innerHTML=''},
  pick:()=>canPhoto()?$('pic').click():ferr('Fotos kann nur hinzufügen, wer diese Seite bearbeiten darf.'),
  unlink:d=>{const a=structuredClone(P[d.id]),b=structuredClone(P[d.o]);a.parents=(a.parents||[]).filter(i=>i!==d.o);a.partners=(a.partners||[]).filter(i=>i!==d.o);b.partners=(b.partners||[]).filter(i=>i!==d.id);$('sheet').close();commit({[d.id]:a,[d.o]:b},'Verbindung gelöst')},
  del:d=>{const ch={[d.id]:null},n=name(P[d.id]);for(const p of Object.values(P))if(p.id!==d.id&&[...(p.parents||[]),...(p.partners||[])].includes(d.id)){const q=structuredClone(p);q.parents=(q.parents||[]).filter(i=>i!==d.id);q.partners=(q.partners||[]).filter(i=>i!==d.id);ch[p.id]=q}
@@ -479,6 +491,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t)
 $('sheet').addEventListener('close',()=>{form=null});
 $('sheetIn').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='sf'){if(!$('ssave').disabled)connect();return}if(form&&!$('fsave').disabled)submit()});
 $('sheetIn').addEventListener('change',e=>{const i=e.target.id;if(i==='pic')photo(e.target.files[0]);if(i==='f_dead')$('dd').style.display=e.target.checked?'contents':'none';if(i==='f_ex')$('fresh').style.display=e.target.value?'none':'contents'});
+$('sheetIn').addEventListener('input',e=>{if(ORT[e.target.id])suggest(e.target.id)});
+$('sheetIn').addEventListener('focusin',e=>{if(e.target.matches('input,select,textarea'))for(const i in ORT)if(i!==e.target.id&&$(ORT[i]))$(ORT[i]).innerHTML=''});
 $('q').addEventListener('input',list);$('who').addEventListener('change',links);
 $('tname').addEventListener('change',e=>{meta.title=e.target.value.trim();saveMeta();render()});$('meSel').addEventListener('change',e=>{meta.me=e.target.value;saveMeta();render()});
 $('file').addEventListener('change',e=>{read(e.target.files[0]);e.target.value=''});

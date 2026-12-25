@@ -8,6 +8,7 @@ Stammbaum-App fürs iPhone und den Browser: kostenlos, ohne Werbung, ohne Konto.
 - Verwandtschaft wird automatisch benannt (Großonkel, Cousine 2. Grades …)
 - Geburts- und Todestage im Überblick
 - Links zu Ahnenarchiven
+- Ortsvorschläge beim Tippen (Open-Meteo, Ortsdaten von [GeoNames](https://www.geonames.org/), CC BY 4.0); verschickt wird nur der getippte Ort
 - GEDCOM lesen und schreiben, vollständige Sicherung mit Fotos
 - Läuft nach dem ersten Öffnen auch offline
 
