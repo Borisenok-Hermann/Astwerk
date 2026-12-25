@@ -125,7 +125,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:16px 0}dt{col
 form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}form>*,form label{grid-column:1/-1}form label.h{grid-column:auto}
 form label{font-size:15px;color:var(--soft);display:block}form label :is(input,select,textarea){color:var(--ink);margin-top:3px}
 form label.c{display:flex;gap:10px;align-items:center;font-size:17px;color:var(--ink);min-height:44px}label.c input{width:24px;min-height:24px;height:24px;margin:0;flex:none;accent-color:var(--ground)}
-.sug:empty{display:none}.sug{grid-column:1/-1;margin-top:-6px;background:var(--card);border:1.5px solid var(--line);border-radius:12px 4px 12px 4px;overflow:hidden}
+.sug:empty{display:none}.sug{grid-column:1/-1;margin-top:-6px;background:var(--card);border:1.5px solid var(--line);border-radius:12px 4px 12px 4px;overflow:auto;max-height:290px;overscroll-behavior:contain}.sug p{padding:8px 12px;font-size:15px;color:var(--soft);border-bottom:1px solid var(--line)}
 .sug button{display:block;width:100%;text-align:left;padding:8px 12px;line-height:1.2}.sug button+button{border-top:1px solid var(--line)}.sug small{display:block;color:var(--soft);font-size:14px}
 .err{color:var(--bad);font-weight:700}
 #toast{position:fixed;z-index:9;left:16px;right:16px;bottom:92px;margin:auto;max-width:440px;background:#12291d;color:#fff;border-radius:16px 5px 16px 5px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;min-height:50px}
@@ -333,12 +333,20 @@ function edit(id,rel){ // rel {k,of}
 /* Ortssuche: erst Orte aus dem eigenen Baum, dann Open-Meteo/GeoNames. Verschickt wird nur der getippte Ort. */
 const ORT={f_bornAt:'g_bornAt',f_diedAt:'g_diedAt'},found=new Map();let ot;
 function own(q){const c=new Map();for(const p of Object.values(P))for(const o of[p.bornAt,p.diedAt])if(o&&o.toLowerCase().includes(q)&&o.toLowerCase()!==q)c.set(o,(c.get(o)||0)+1);return[...c].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([v])=>({v,t:v,s:'schon in deinem Baum'}))}
-async function lookup(q){if(found.has(q))return found.get(q);const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name:q,count:12,language:'de',format:'json'}));if(!r.ok)throw new Error('Orte '+r.status);
- const l=((await r.json()).results||[]).filter(o=>/^PPL/.test(o.feature_code||'PPL')).map(o=>{const s=[...new Set([o.admin3,o.admin1,o.country].filter(x=>x&&x!==o.name))];return{v:[o.name,o.admin1!==o.name&&o.admin1,o.country_code!=='DE'&&o.country].filter(Boolean).join(', '),t:o.name,s:s.join(', ')}}).filter((o,i,a)=>a.findIndex(x=>x.v===o.v)===i).slice(0,6);found.set(q,l);return l}
+const CY={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'yo',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
+/* Russische Orte stehen bei GeoNames in englischer Umschrift: Корнеевка, Kornejewka und Korneevka werden zu korneyevka */
+const latin=q=>q.replace(/[а-яё]/g,c=>CY[c]).replace(/tsch/g,'\u0001').replace(/sch/g,'sh').replace(/ch/g,/[а-яё]/.test(q)?'ch':'kh').replace(/\u0001/g,'ch').replace(/w/g,'v').replace(/j/g,'y').replace(/ee/g,'eye');
+async function places(name,language){const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name,count:100,language,format:'json'}));if(!r.ok)throw new Error('Orte '+r.status);return((await r.json()).results||[]).filter(o=>/^PPL/.test(o.feature_code||'PPL'))}
+async function lookup(q){if(found.has(q))return found.get(q);let[n,...w]=q.split(',').map(x=>x.trim());w=w.join(' ').split(/\s+/).filter(Boolean);
+ const get=async n=>{let l=[];if(/[а-яё]/.test(n)){const[r,d]=await Promise.all([places(n,'ru'),places(n,'de')]),D=new Map(d.map(o=>[o.id,o]));l=r.map(o=>D.has(o.id)?{...D.get(o.id),name:o.name,alt:o.country}:o)}else l=await places(n,'de');if(!l.length&&latin(n)!==n)l=await places(latin(n),'de');return l};
+ let l=await get(n);if(!l.length&&!w.length&&n.includes(' ')){const p=n.split(/\s+/);if(p[0].length>2){w=p.slice(1);l=await get(p[0])}}
+ l=l.map(o=>{const s=[...new Set([o.admin3,o.admin2,o.admin1,o.country].filter(x=>x&&x!==o.name))];return{v:[o.name,o.admin1!==o.name&&o.admin1,o.country_code!=='DE'&&o.country].filter(Boolean).join(', '),t:o.name,s:s.join(', '),h:[...s,o.alt].join(' ').toLowerCase()}}).filter(o=>w.every(x=>o.h.includes(x))).filter((o,i,a)=>a.findIndex(x=>x.v===o.v&&x.s===o.s)===i);
+ found.set(q,l);return l}
 function suggest(i){const e=$(i),box=$(ORT[i]),q=e.value.trim().toLowerCase();clearTimeout(ot);
- const put=l=>box.innerHTML=l.map(o=>`<button type="button" data-a="ort" data-id="${i}" data-v="${esc(o.v)}">${esc(o.t)}<small>${esc(o.s)}</small></button>`).join('');
- const mine=q?own(q):[];put(mine);if(q.length<3||q.includes(','))return;
- ot=setTimeout(async()=>{try{const l=await lookup(q);if($(i)===e&&e.value.trim().toLowerCase()===q&&document.activeElement===e)put([...mine,...l.filter(o=>!mine.some(m=>m.v===o.v))])}catch(x){console.warn(x)}},300)}
+ const put=(l,n='')=>{box.innerHTML=(n?`<p>${n}</p>`:'')+l.map(o=>`<button type="button" data-a="ort" data-id="${i}" data-v="${esc(o.v)}">${esc(o.t)}<small>${esc(o.s)}</small></button>`).join('');box.scrollTop=0};
+ const mine=q?own(q):[];put(mine);if(q.split(',')[0].trim().length<3)return;
+ ot=setTimeout(async()=>{let l=[],n='';try{l=await lookup(q);n=l.length>5?`${l.length} Orte gefunden. Zum Eingrenzen Land oder Region nach einem Komma dazuschreiben.`:l.length?'':'Kein Ort gefunden. Du kannst ihn trotzdem so eintragen.'}catch(x){console.warn(x)}
+  if($(i)===e&&e.value.trim().toLowerCase()===q&&document.activeElement===e)put([...mine,...l.filter(o=>!mine.some(m=>m.v===o.v))],n)},300)}
 const canPhoto=()=>local||demo||!!assets;
 const ferr=m=>{const e=$('ferr');if(e){e.textContent=m;e.hidden=false;e.scrollIntoView({block:'nearest'})}};
 function submit(){
