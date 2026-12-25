@@ -66,6 +66,11 @@ main{flex:1;position:relative;overflow:hidden;--nav:calc(90px + env(safe-area-in
 #zoom button{width:46px;height:46px;border-radius:50%;font-size:24px;font-weight:600;display:grid;place-items:center;padding:0}
 @media(pointer:coarse){#zoom [data-a=zin],#zoom [data-a=zout]{display:none}}
 #zoom svg{width:22px}
+#mini{position:absolute;z-index:2;left:14px;bottom:var(--nav);padding:7px;border-radius:20px;line-height:0;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none}
+#mini svg{display:block;border-radius:13px;overflow:hidden}
+#mini path{fill:none;stroke:var(--soft);stroke-opacity:.55;stroke-width:1.5;vector-effect:non-scaling-stroke}
+#mini circle{fill:var(--ink)}#mini circle.f{fill:var(--acc)}
+#mini rect{fill:var(--acc);fill-opacity:.13;stroke:var(--acc);stroke-width:2;vector-effect:non-scaling-stroke}
 #empty{overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 16px var(--nav);text-align:center}
 #empty>svg{width:min(100%,340px);flex:0 1 270px;min-height:170px}
 .ec{width:100%;max-width:440px;background:var(--lab);border-radius:32px;padding:24px 20px 14px;box-shadow:0 18px 44px var(--sh)}
@@ -77,6 +82,7 @@ main{flex:1;position:relative;overflow:hidden;--nav:calc(90px + env(safe-area-in
  <section id="tree" class="view">
   <header><div><h1 id="title">Astwerk</h1><p id="sub">Wird geladen …</p></div><button id="plus" class="glass" data-a="plus" aria-label="Person hinzufügen" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></header>
   <div id="stage" aria-label="Stammbaum"><div id="world"></div></div>
+  <div id="mini" class="glass" aria-hidden="true" hidden></div>
   <div id="zoom" hidden><button class="glass" data-a="home" id="homeB" aria-label="Zurück zu mir" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7M6.500 9.500V20h11V9.500"/></svg></button><button class="glass" data-a="zin" aria-label="Vergrößern">+</button><button class="glass" data-a="zout" aria-label="Verkleinern">−</button><button class="glass" data-a="fit" aria-label="Alles zeigen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
   <div id="ask" hidden><b>Soll Astwerk selbst nach deinen Vorfahren suchen?</b><p class="hint">Astwerk fragt dann im Hintergrund die „Offene Liste“ ab, ein russischsprachiges Verzeichnis politisch Verfolgter. Verschickt werden nur Namen, von Verstorbenen und bis 1960 Geborenen. Treffer siehst du als Zahl an der Person.</p><div class="acts"><button class="btn" data-a="autoOn">Ja, suchen</button><button class="btn q" data-a="autoOff">Nein</button></div></div>
   <div id="demo" hidden><span>Erfundene Beispielfamilie, wird nicht gespeichert</span><button data-a="demoOff">Beenden</button></div>
@@ -196,7 +202,7 @@ input:not([type=checkbox],[type=range]),select{height:48px}
 <input id="file" type="file" hidden aria-label="Datei einlesen">
 <script>
 {
-const VER='2026.12.25-3'; // bei jeder Veröffentlichung ändern, sonst bemerken offene Apps das Update nicht
+const VER='2026.12.25-4'; // bei jeder Veröffentlichung ändern, sonst bemerken offene Apps das Update nicht
 const $=i=>document.getElementById(i),LS='astwerk.v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mem={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
@@ -316,9 +322,26 @@ function draw(){
  $('world').innerHTML=`<svg width="1" height="1">${tubes}</svg>`+N.map(({p,x,y,f})=>{
   const u=par(p).some(a=>!on.has(a.id)),d=kids(p).some(a=>!on.has(a.id));
   return`<button class="p${f?' me':''}" style="left:${x-W/2}px;top:${y}px" data-a="open" data-id="${esc(p.id)}">${av(p)}<span class="lb"><b>${esc(name(p))}</b>${life(p)?`<small>${esc(life(p))}</small>`:''}</span>${u?`<i class="u" data-a="center" data-id="${esc(p.id)}" title="Vorfahren zeigen">↑</i>`:''}${d?`<i class="d" data-a="center" data-id="${esc(p.id)}" title="Kinder zeigen">↓</i>`:''}${badge(p)}</button>`}).join('');
+ miniDraw(N,pd);
  if(drawn!==focus){drawn=focus;mem.set(LS+'.focus',focus);fit(true)}
 }
-const apply=()=>$('world').style.transform=`translate(${T.x}px,${T.y}px) scale(${T.k})`;
+const apply=()=>{$('world').style.transform=`translate(${T.x}px,${T.y}px) scale(${T.k})`;miniView()};
+/* ---------- Minikarte: erscheint nur, wenn nicht alle gezeichneten Personen auf den Bildschirm passen ---------- */
+let mk=0,miniOn=false;
+function miniDraw(N,pd){const w=box[2]-box[0],h=box[3]-box[1];mk=Math.min(124/w,92/h);const d=Math.min(52,3.2/mk);
+ $('mini').innerHTML=`<svg width="${w*mk}" height="${h*mk}" viewBox="${box[0]} ${box[1]} ${w} ${h}"><path d="${pd.map(a=>a[0]).join('')}"/>${N.map(n=>`<circle cx="${n.x}" cy="${n.y+42}" r="${n.f?d*1.5:d}"${n.f?' class="f"':''}/>`).join('')}<rect rx="${4/mk}"/></svg>`;miniView()}
+const viewArea=()=>{const s=$('stage'),t=$('tree').querySelector('header').offsetHeight-20;return[0,t,s.clientWidth,s.clientHeight-96]};
+function miniView(){const m=$('mini'),e=m.querySelector('rect');if(!e||!box)return;const v=viewArea();if(!v[2])return;
+ const a=[(v[0]-T.x)/T.k,(v[1]-T.y)/T.k,(v[2]-T.x)/T.k,(v[3]-T.y)/T.k];
+ m.hidden=$('zoom').hidden||(!miniOn&&a[0]<=box[0]+20&&a[1]<=box[1]+20&&a[2]>=box[2]-20&&a[3]>=box[3]-20);
+ const g=1.5/mk,q=8/mk,c=(z,i)=>Math.min(box[i+2]-g,Math.max(box[i]+g,z));let[x,y,X,Y]=[c(a[0],0),c(a[1],1),c(a[2],0),c(a[3],1)];
+ if(X-x<q)x>(box[0]+box[2])/2?x=X-q:X=x+q;if(Y-y<q)y>(box[1]+box[3])/2?y=Y-q:Y=y+q;
+ for(const[k,z]of[['x',x],['y',y],['width',X-x],['height',Y-y]])e.setAttribute(k,z)}
+{const m=$('mini'),go=e=>{const r=m.querySelector('svg').getBoundingClientRect(),v=viewArea(),f=(z,i)=>Math.min(box[i+2],Math.max(box[i],box[i]+z/mk));
+  T.x=(v[0]+v[2])/2-f(e.clientX-r.left,0)*T.k;T.y=(v[1]+v[3])/2-f(e.clientY-r.top,1)*T.k;apply()};
+ m.addEventListener('pointerdown',e=>{e.preventDefault();miniOn=true;try{m.setPointerCapture(e.pointerId)}catch{}go(e)});
+ m.addEventListener('pointermove',e=>{if(miniOn)go(e)});
+ for(const v of['pointerup','pointercancel'])m.addEventListener(v,()=>{miniOn=false;miniView()})}
 function fit(soft){if(!box)return;const s=$('stage'),w=s.clientWidth,h=s.clientHeight;if(!w)return;const top=$('tree').querySelector('header').offsetHeight-2,bot=demo?160:146,all=Math.min(w/(box[2]-box[0]),(h-top-bot)/(box[3]-box[1]),1.1);
  if(soft&&all<.62){T={k:.72,x:w/2,y:top+(h-top-bot)*.53};}
  else T={k:all,x:w/2-(box[0]+box[2])/2*all,y:top+(h-top-bot)/2-(box[1]+box[3])/2*all};apply()}
