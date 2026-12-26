@@ -31,6 +31,10 @@ Eine einzige `index.html` ohne Build-Schritt, dazu Manifest, Service Worker, Ico
 
 Vor jeder Veröffentlichung `VER` in `index.html` ändern: Daran erkennen offene Apps, dass es ein Update gibt.
 
+## Sprachen
+
+Deutsch und Russisch, umschaltbar unter „Mehr“. Deutsche Texte sind die Schlüssel in `RU`; neue Texte immer mit `tr('…')` einbauen und dort übersetzen.
+
 ## Rechte
 
 © 2026 Dennis Hermann. Alle Rechte vorbehalten. Siehe [LICENSE](LICENSE). Die Schrift Inter steht unter der SIL Open Font License, die Ortsdaten von GeoNames unter CC BY 4.0.

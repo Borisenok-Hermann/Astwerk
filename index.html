@@ -96,6 +96,7 @@ main{flex:1;position:relative;overflow:hidden;--nav:calc(90px + env(safe-area-in
   <button class="btn" data-a="first">Mich eintragen</button>
   <button class="btn q" data-a="demoOn">Beispielfamilie ansehen</button>
   <button class="btn q" data-a="import">Vorhandene Datei einlesen</button>
+  <button class="btn q" data-a="langX">На русском</button>
   <p id="install" hidden>Tipp: Leg Astwerk zuerst auf den Home-Bildschirm (Teilen, dann „Zum Home-Bildschirm“) und trag erst dort deine Familie ein. Safari und die App auf dem Home-Bildschirm speichern getrennt.</p>
   </div>
  </section>
@@ -109,7 +110,7 @@ main{flex:1;position:relative;overflow:hidden;--nav:calc(90px + env(safe-area-in
  input,select,textarea{width:100%;font-size:17px;min-height:46px;border:1.5px solid var(--line);border-radius:16px;background:var(--field);padding:9px 14px}
  .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 0;border-bottom:1px solid var(--line);line-height:1.2;text-decoration:none;color:inherit}
  .row>span:not(.av){flex:1}.row b{display:block;font-size:18px}.row small,.hint{font-size:15px;color:var(--soft)}
- .row em{font-style:normal;font-weight:700;color:var(--leaf);text-align:right}
+ .row em{flex:0 1 auto;max-width:40%;font-style:normal;font-weight:700;color:var(--leaf);text-align:right}
  .acts{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
  .nums{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px;background:var(--panel);border:1px solid var(--edge);border-radius:28px;padding:18px}
  .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:12px}.two .btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:26px;text-decoration:none}.two svg{width:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -129,7 +130,7 @@ main{flex:1;position:relative;overflow:hidden;--nav:calc(90px + env(safe-area-in
   <div class="acts"><button class="btn q" data-a="letter">Brief erstellen</button><button class="btn q" data-a="copyName">Name kopieren</button></div>
   <div id="archOut"></div></section>
  <section id="more" class="view page" hidden><h2>Mein Baum</h2><div class="nums" id="nums"></div>
-  <h3>Einstellungen</h3><label for="tname">Name des Baums</label><input id="tname" maxlength="60" placeholder="Unsere Familie"><label for="meSel" style="display:block;margin-top:12px">Das bin ich</label><select id="meSel"></select>
+  <h3>Einstellungen</h3><label for="langSel">Sprache · Язык</label><select id="langSel" style="margin-bottom:12px"><option value="">Wie auf dem Gerät</option><option value="de" lang="de">Deutsch</option><option value="ru" lang="ru">Русский</option></select><label for="tname">Name des Baums</label><input id="tname" maxlength="60" placeholder="Unsere Familie"><label for="meSel" style="display:block;margin-top:12px">Das bin ich</label><select id="meSel"></select>
   <div id="syncBox" hidden><h3>Automatisches Backup und Sync</h3><p class="hint" id="syncTxt" role="status"></p><div class="acts" id="syncActs"></div></div>
   <h3>Sichern und übertragen</h3><p class="hint">GEDCOM ist das Austauschformat fast aller Ahnenprogramme. Fotos stecken nur in der vollständigen Sicherung.</p>
   <div class="acts"><button class="btn" data-a="json">Vollständige Sicherung</button><button class="btn q" data-a="ged">GEDCOM speichern</button><button class="btn q" data-a="import">Datei einlesen</button></div><p class="hint" id="where"></p>
@@ -203,29 +204,359 @@ input:not([type=checkbox],[type=range]),select{height:48px}
 <input id="file" type="file" hidden aria-label="Datei einlesen">
 <script>
 {
-const VER='2026.12.26-1'; // bei jeder Veröffentlichung ändern, sonst bemerken offene Apps das Update nicht
+const VER='2026.12.26-2'; // bei jeder Veröffentlichung ändern, sonst bemerken offene Apps das Update nicht
 const $=i=>document.getElementById(i),LS='astwerk.v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mem={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
+/* ---------- Sprache ----------
+   Deutsche Texte sind zugleich die Schlüssel: tr('Text {0}', wert). Fehlt eine Übersetzung, erscheint der deutsche Text. */
+const RU={
+"Bereiche":"Разделы",
+"Baum":"Древо",
+"Leute":"Люди",
+"Tage":"Даты",
+"Mehr":"Ещё",
+"Archive":"Архивы",
+"Ausschnitt wählen":"Выберите фрагмент",
+"Zoom":"Масштаб",
+"Verschieben mit einem Finger, zoomen mit zwei Fingern oder dem Regler. Ganz links passt das ganze Foto in den Kreis.":"Двигайте фото одним пальцем, меняйте масштаб двумя пальцами или ползунком. В крайнем левом положении в круг помещается всё фото.",
+"Übernehmen":"Применить",
+"Abbrechen":"Отмена",
+"Foto":"Фото",
+"Schließen":"Закрыть",
+"Verkleinern":"Уменьшить",
+"Vergrößern":"Увеличить",
+"Rückgängig":"Отменить",
+"Datei einlesen":"Загрузить файл",
+"Wird geladen …":"Загрузка …",
+"Person hinzufügen":"Добавить человека",
+"Stammbaum":"Семейное древо",
+"Zurück zu mir":"Вернуться ко мне",
+"Alles zeigen":"Показать всё",
+"Soll Astwerk selbst nach deinen Vorfahren suchen?":"Искать ваших предков автоматически?",
+"Astwerk fragt dann im Hintergrund die „Offene Liste“ ab, ein russischsprachiges Verzeichnis politisch Verfolgter. Verschickt werden nur Namen, von Verstorbenen und bis 1960 Geborenen. Treffer siehst du als Zahl an der Person.":"Astwerk будет в фоне проверять «Открытый список», базу данных жертв политических репрессий. Отправляются только имена умерших и родившихся до 1960 года включительно. Число совпадений появится рядом с человеком.",
+"Ja, suchen":"Да, искать",
+"Nein":"Нет",
+"Erfundene Beispielfamilie, wird nicht gespeichert":"Вымышленная семья для примера, не сохраняется",
+"Beenden":"Выйти",
+"Fang bei dir an":"Начните с себя",
+"Trag dich ein, dann deine Eltern, dann deren Eltern. Der Baum wächst mit jeder Person.":"Добавьте себя, потом родителей, потом их родителей. Древо растёт с каждым человеком.",
+"Mich eintragen":"Добавить себя",
+"Beispielfamilie ansehen":"Посмотреть пример",
+"Vorhandene Datei einlesen":"Загрузить готовый файл",
+"На русском":"Auf Deutsch",
+"Tipp: Leg Astwerk zuerst auf den Home-Bildschirm (Teilen, dann „Zum Home-Bildschirm“) und trag erst dort deine Familie ein. Safari und die App auf dem Home-Bildschirm speichern getrennt.":"Совет: сначала добавьте Astwerk на экран «Домой» («Поделиться», затем «На экран „Домой“») и только там вносите семью. Safari и приложение на экране «Домой» хранят данные отдельно.",
+"Personen":"Люди",
+"Name, Ort oder Beruf suchen":"Имя, место или профессия",
+"Personen suchen":"Поиск людей",
+"Familientage":"Семейные даты",
+"In Archiven suchen":"Поиск в архивах",
+"Person":"Человек",
+"Automatische Suche":"Автоматический поиск",
+"Im Hintergrund selbst suchen":"Искать в фоновом режиме",
+"Astwerk durchsucht die „Offene Liste“, ein russischsprachiges Verzeichnis der Opfer politischer Verfolgung in der Sowjetunion, darunter viele Deportierte. Verschickt wird nur der Name. Wer nach 1960 geboren ist, wird ausgelassen. Von selbst sucht Astwerk nur nach Personen mit Geburtsjahr oder Verstorbenen.":"Astwerk ищет в «Открытом списке», базе данных жертв политических репрессий в СССР, среди которых много депортированных. Отправляется только имя. Родившиеся после 1960 года пропускаются. Автоматически ищутся только люди с указанным годом рождения или умершие.",
+"Nachname russisch":"Фамилия по-русски",
+"Vorname russisch":"Имя по-русски",
+"Vorgeschlagene Schreibweise, bitte prüfen. Mehrere Vornamen trennst du mit Komma.":"Это предложенное написание, проверьте его. Несколько имён разделяйте запятой.",
+"Diese Person suchen":"Искать этого человека",
+"Ganzen Baum suchen":"Искать всех",
+"Anfrage ans Archiv":"Запрос в архив",
+"Kirchen- und Standesamtsbücher sind in Kasachstan meist nicht online. Dafür schreibst du dem Archiv. Astwerk füllt den Brief auf Russisch aus.":"Метрические книги и записи ЗАГС в Казахстане чаще всего не выложены в интернет. За ними нужно обращаться в архив. Astwerk составит письмо на русском языке.",
+"Brief erstellen":"Составить письмо",
+"Name kopieren":"Скопировать имя",
+"Mein Baum":"Моё древо",
+"Einstellungen":"Настройки",
+"Wie auf dem Gerät":"Как на устройстве",
+"Name des Baums":"Название древа",
+"Unsere Familie":"Наша семья",
+"Das bin ich":"Это я",
+"Automatisches Backup und Sync":"Автоматическая копия и синхронизация",
+"Sichern und übertragen":"Сохранение и перенос",
+"GEDCOM ist das Austauschformat fast aller Ahnenprogramme. Fotos stecken nur in der vollständigen Sicherung.":"GEDCOM — общий формат почти всех программ для родословных. Фотографии есть только в полной копии.",
+"Vollständige Sicherung":"Полная копия",
+"GEDCOM speichern":"Сохранить GEDCOM",
+"Astwerk unterstützen":"Поддержать Astwerk",
+"Astwerk ist kostenlos und ohne Werbung. Wenn es dir gefällt, spendier mir einen Kaffee oder zeig es weiter. Beim Teilen geht nur der Link zur App raus, nicht dein Stammbaum.":"Astwerk бесплатный и без рекламы. Если он вам нравится, угостите меня кофе или расскажите о нём другим. Отправляется только ссылка на приложение, а не ваше древо.",
+"Kaffee spendieren":"Угостить кофе",
+"Weitersagen":"Рассказать другим",
+"Updates":"Обновления",
+"Nach Update suchen":"Проверить обновления",
+"© 2026 Dennis Hermann. Alle Rechte vorbehalten.":"© 2026 Dennis Hermann. Все права защищены.",
+"Ortsdaten: Open-Meteo und GeoNames (CC BY 4.0). Schrift: Inter (SIL Open Font License).":"Данные о местах: Open-Meteo и GeoNames (CC BY 4.0). Шрифт: Inter (SIL Open Font License).",
+"Foto groß ansehen":"Открыть фото",
+"Bearbeiten":"Изменить",
+"Foto wählen":"Выбрать фото",
+"Ortsvorschläge":"Подсказки мест",
+"falls vorhanden, z. B. Петрович":"например, Петрович",
+"Vorfahren zeigen":"Показать предков",
+"Kinder zeigen":"Показать детей",
+"Ohne Namen":"Без имени",
+"Das bist du":"Это вы",
+"Vater":"Отец",
+"Mutter":"Мать",
+"Elternteil":"Родитель",
+"Partner":"Супруг",
+"Partnerin":"Супруга",
+"Partner/in":"Супруг(а)",
+"Sohn":"Сын",
+"Tochter":"Дочь",
+"Kind":"Ребёнок",
+"Bruder":"Брат",
+"Schwester":"Сестра",
+"Geschwister":"Брат или сестра",
+"Ohne Verbindung":"Без связи",
+"{0} {1} im Archiv":"{0} {1} в архиве",
+"etwa":"около",
+"frühestes Jahr":"самый ранний год",
+"{0}. Geburtstag (verstorben)":"{0} {1} со дня рождения",
+"wird {0}":"исполнится {0} {1}",
+"{0}. Todestag":"{0} {1} со дня смерти",
+"Geburtstag":"День рождения",
+"Todestag":"День памяти",
+"heute":"сегодня",
+"morgen":"завтра",
+"Öffnen":"Открыть",
+"{0} mögliche Treffer im Archiv":"Возможных совпадений в архиве: {0}",
+"Suche {0} ({1} von {2}) …":"Поиск: {0} ({1} из {2}) …",
+"{0} mögliche Treffer. Gleicher Name heißt noch nicht dieselbe Person, prüfe Geburtsort und Vatersname.":"Возможных совпадений: {0}. Одинаковое имя ещё не значит, что это тот же человек. Проверьте место рождения и отчество.",
+"Keine Treffer. Probier eine andere russische Schreibweise.":"Ничего не найдено. Попробуйте другое написание.",
+"{0} ausgelassen (nach 1960 geboren oder ohne Nachnamen).":"Пропущено: {0} (родились после 1960 года или нет фамилии).",
+"Sucht gerade nach {0}, noch {1} offen.":"Сейчас ищется: {0}. Осталось: {1}.",
+"{0} Personen warten auf die Suche.":"Ожидают поиска: {0}.",
+"{0} {1} durchsucht, zuletzt {2}.":"Проверено: {0} {1}, последний раз {2}.",
+"{0} weitere. Trag Geburtsjahr oder Vater ein, dann wird die Liste kürzer.":"Ещё {0}. Укажите год рождения или отца, и список станет короче.",
+"Bei {0} als Fundstelle gespeichert":"Источник сохранён: {0}",
+"Geburtsjahr {0} statt {1}":"год рождения {0} вместо {1}",
+"Geburtsjahr passt":"год рождения совпадает",
+"Vatersname passt":"отчество совпадает",
+"nur der Name passt":"совпадает только имя",
+"um":"около",
+"vor":"до",
+"nach":"после",
+"Ausgehend von {0}. Für andere tippst du zuerst auf die Person im Baum.":"Связь с: {0}. Чтобы выбрать другого человека, сначала нажмите на него в древе.",
+"Geschwister hängen im Baum an gemeinsamen Eltern. Trag zuerst Vater oder Mutter von {0} ein, auch ohne Namen geht das.":"Братья и сёстры связаны в древе через общих родителей. Сначала добавьте отца или мать ({0}), можно и без имени.",
+"{0} hinzufügen":"Добавить: {0}",
+"für {0}":"Для: {0}",
+"Auch Elternteil von {0}":"Также родитель: {0}",
+"nach Vater {0}":"по отцу: {0}",
+"Vorname":"Имя",
+"Nachname":"Фамилия",
+"Vatersname (отчество)":"Отчество",
+"Geschlecht":"Пол",
+"Keine Angabe":"Не указан",
+"Weiblich":"Женский",
+"Männlich":"Мужской",
+"Divers":"Другой",
+"Geburtsname":"Прежняя фамилия",
+"Geboren am":"Дата рождения",
+"Geburtsort":"Место рождения",
+"Verstorben":"Умер(ла)",
+"Gestorben am":"Дата смерти",
+"Sterbeort":"Место смерти",
+"Beruf":"Профессия",
+"Notizen":"Заметки",
+"Notizen und Geschichten":"Заметки и истории",
+"Geboren":"Рождение",
+"Gestorben":"Смерть",
+"Anderer Elternteil":"Второй родитель",
+"Schon im Baum? Dann hier auswählen":"Уже есть в древе? Выберите здесь",
+"Brief":"Письмо",
+"{0} Orte gefunden. Zum Eingrenzen Land oder Region nach einem Komma dazuschreiben.":"Найдено мест: {0}. Чтобы уточнить, допишите через запятую страну или область.",
+"{0} hat schon zwei Eltern.":"Уже указаны двое родителей: {0}.",
+"{0} gespeichert":"Сохранено: {0}",
+"{0} gelöscht":"Удалено: {0}",
+"{0} Personen werden eingelesen …":"Загружается людей: {0} …",
+"{0} Personen eingelesen":"Загружено людей: {0}",
+"gesichert {0}":"сохранено {0}",
+"Verbunden mit {0}.":"Подключено: {0}.",
+"Zuletzt gesichert: {0}":"Последнее сохранение: {0}",
+"In diesem Repo liegt eine fremde Datei namens {0}. Nimm ein leeres Repo.":"В этом репозитории есть чужой файл {0}. Возьмите пустой репозиторий.",
+", zum Beispiel „Astwerk-Daten“.":", например «Astwerk-Daten».",
+": nur für dieses Repo, „Contents“ auf „Read and write“.":": только для этого репозитория, «Contents» — «Read and write».",
+"Repo":"Репозиторий",
+"Schlüssel (beginnt mit github_pat_)":"Ключ (начинается с github_pat_)",
+"dein-name/Astwerk-Daten":"ваше-имя/Astwerk-Daten",
+"Version {0}.":"Версия {0}.",
+"Neue Versionen lädt Astwerk von selbst.":"Новые версии загружаются автоматически.",
+"Gleicher Name und passendes Jahr, aber noch nicht sicher dieselbe Person. Schau unter „Ansehen“ auf den Geburtsort.":"Имя и год совпадают, но это ещё не точно тот же человек. Нажмите «Посмотреть» и сверьте место рождения.",
+"Familie":"Семья",
+"Hinzufügen":"Добавить",
+"Fundstellen":"Источники",
+"Im Baum zeigen":"Показать в древе",
+"Ansehen":"Посмотреть",
+"Passt":"Подходит",
+"Passt nicht":"Не подходит",
+"Wen möchtest du hinzufügen?":"Кого вы хотите добавить?",
+"Erst ein Elternteil":"Сначала родитель",
+"Elternteil eintragen":"Добавить родителя",
+"Zoom und Ausschnitt":"Масштаб и фрагмент",
+"Anderes Foto":"Другое фото",
+"Entfernen":"Убрать",
+"Unbekannt oder jemand anderes":"Неизвестно или кто-то другой",
+"Verbindung lösen":"Убрать связь",
+"Speichern":"Сохранить",
+"Person löschen":"Удалить человека",
+"Anfrage auf Russisch":"Запрос в архив",
+"Astwerk bittet darin um Einträge zu Geburt, Heirat und Tod, um Akten zur Umsiedlung und um Auskunft zu Kosten und Nachweisen. Prüf die Angaben und ergänze deine Adresse.":"Проверьте данные и допишите свой адрес.",
+"Kopieren":"Скопировать",
+"Archiv Nordkasachstan in Petropawlowsk: ArhivSQO@sqo.gov.kz. Offiziell nimmt es Anträge über eGov, persönlich oder per Post an. Frag per Mail, ob es bei einer Anfrage aus Deutschland auch so geht. Für andere Gebiete ist das jeweilige Gebietsarchiv zuständig.":"Архив Северо-Казахстанской области в Петропавловске: ArhivSQO@sqo.gov.kz. Официально заявления принимают через eGov, лично или по почте. Спросите по электронной почте, можно ли так отправить запрос из Германии. По другим областям обращайтесь в архив нужной области.",
+"Backup und Sync einrichten":"Настроить копию и синхронизацию",
+"Privates Repo anlegen":"Создайте приватный репозиторий",
+"Schlüssel erzeugen":"Создайте ключ",
+"Beides hier eintragen.":"Введите оба значения здесь.",
+"Der Schlüssel bleibt auf diesem Gerät und geht nur an GitHub.":"Ключ остаётся на этом устройстве и отправляется только в GitHub.",
+"Verbinden":"Подключить",
+"Frühere Stände":"Прежние версии",
+"Tippe auf einen Stand, um ihn zurückzuholen. Der jetzige bleibt ebenfalls erhalten.":"Нажмите на версию, чтобы вернуть её. Нынешняя тоже сохранится.",
+"Noch keine Stände.":"Версий пока нет.",
+"Wird zurückgeholt …":"Восстановление …",
+"Noch keine Personen":"Пока никого нет",
+"Sobald jemand ein volles Geburtsdatum hat, zum Beispiel 14.03.1952, steht der Tag hier.":"Когда у кого-нибудь будет полная дата рождения, например 14.03.1952, она появится здесь.",
+"Der Speicher dieses Browsers ist voll oder gesperrt.":"Память этого браузера заполнена или недоступна.",
+"Nicht gespeichert. Prüfe die Verbindung oder ob du hier bearbeiten darfst.":"Не сохранено. Проверьте соединение и право на редактирование.",
+"Einstellung wurde nicht gespeichert.":"Настройка не сохранена.",
+"Das Laden dauert länger als sonst …":"Загрузка идёт дольше обычного …",
+"Der Baum lässt sich gerade nicht laden. Öffne die Seite noch einmal.":"Сейчас не удаётся загрузить древо. Откройте страницу ещё раз.",
+"Gespeichert wird nur auf diesem Gerät. Mach ab und zu eine vollständige Sicherung.":"Данные хранятся только на этом устройстве. Время от времени делайте полную копию.",
+"Ohne Anmeldung wird nur in diesem Browser gespeichert.":"Без входа данные хранятся только в этом браузере.",
+"Gespeichert wird bei dieser Seite in deinem Claude-Konto, auf allen deinen Geräten.":"Данные хранятся вместе с этой страницей в вашем аккаунте Claude, на всех ваших устройствах.",
+"Niemand gefunden. Versuch nur einen Teil des Namens.":"Никого не найдено. Попробуйте ввести только часть имени.",
+"Noch keine Personen. Trag dich im Baum als Erstes ein.":"Пока никого нет. Сначала добавьте себя в древо.",
+"In der Claude-Version ist die automatische Suche gesperrt. Nimm dafür Astwerk auf deinem Home-Bildschirm.":"В версии для Claude автоматический поиск недоступен. Используйте Astwerk на экране «Домой».",
+"Die Offene Liste ist gerade nicht erreichbar. Tippe auf einen Namen, dann öffnet sich ihre Namensliste an der richtigen Stelle.":"«Открытый список» сейчас недоступен. Нажмите на имя, и его список откроется на нужном месте.",
+"Die Offene Liste ist gerade nicht erreichbar. Astwerk versucht es später wieder.":"«Открытый список» сейчас недоступен. Astwerk попробует позже.",
+"Das geht nur in Astwerk auf deinem Home-Bildschirm, nicht hier.":"Это работает только в Astwerk на экране «Домой», а не здесь.",
+"Ausgeschaltet.":"Выключено.",
+"Die Offene Liste war zuletzt nicht erreichbar. Neuer Versuch in etwa 15 Minuten oder über „Diese Person suchen“.":"«Открытый список» был недоступен. Новая попытка примерно через 15 минут или по кнопке «Искать этого человека».",
+"Noch niemand zum Suchen da. Trag bei Eltern und Großeltern das Geburtsjahr ein.":"Пока некого искать. Укажите год рождения родителей, бабушек и дедушек.",
+"Wähle zuerst eine Person.":"Сначала выберите человека.",
+"Nicht festgelegt":"Не выбрано",
+"ja, Datum unbekannt":"дата неизвестна",
+"Neue Person":"Новый человек",
+"Auf den Kreis tippen für ein Foto":"Нажмите на круг, чтобы добавить фото",
+"Nein, neue Person":"Нет, новый человек",
+"Kein Ort gefunden. Du kannst ihn trotzdem so eintragen.":"Место не найдено. Его всё равно можно записать.",
+"schon in deinem Baum":"уже есть в вашем древе",
+"Trag mindestens einen Vor- oder Nachnamen ein.":"Укажите хотя бы имя или фамилию.",
+"Schreib das Datum so: 14.03.1952, 03.1952, 1952 oder um 1890.":"Запишите дату так: 14.03.1952, 03.1952, 1952 или около 1890.",
+"Das Sterbejahr liegt vor dem Geburtsjahr.":"Год смерти раньше года рождения.",
+"Das geht nicht: Jemand wäre sein eigener Vorfahre.":"Так нельзя: человек стал бы собственным предком.",
+"Foto wird vorbereitet …":"Фото готовится …",
+"Das Foto ließ sich nicht laden. Versuch ein JPG oder PNG.":"Не удалось загрузить фото. Попробуйте JPG или PNG.",
+"Das Foto lässt sich gerade nicht laden.":"Сейчас не удаётся открыть фото.",
+"Speichern geht in dieser Ansicht nicht. Öffne die Seite im Browser.":"Здесь сохранить нельзя. Откройте страницу в браузере.",
+"Die Datei wurde nicht gespeichert.":"Файл не сохранён.",
+"Diese Datei kann Astwerk nicht lesen. Es muss eine GEDCOM-Datei oder eine Astwerk-Sicherung sein.":"Astwerk не может прочитать этот файл. Нужен файл GEDCOM или копия Astwerk.",
+"Sync gestört, siehe Mehr":"сбой синхронизации, см. «Ещё»",
+"wird abgeglichen":"синхронизация",
+"noch nicht gesichert":"ещё не сохранено",
+"GitHub nimmt den Schlüssel nicht mehr an, vermutlich ist er abgelaufen. Verbinde neu mit einem frischen Schlüssel.":"GitHub больше не принимает ключ, скорее всего, он истёк. Подключитесь заново с новым ключом.",
+"Das Repo wurde nicht gefunden, oder der Schlüssel gilt nicht dafür.":"Репозиторий не найден, или ключ к нему не подходит.",
+"GitHub verweigert den Zugriff. Der Schlüssel braucht bei „Contents“ das Recht „Read and write“.":"GitHub не даёт доступ. Ключу нужно право «Read and write» для «Contents».",
+"GitHub antwortet gerade nicht richtig. Astwerk versucht es weiter.":"GitHub сейчас отвечает с ошибкой. Astwerk попробует ещё раз.",
+"Keine Verbindung. Der Abgleich wird nachgeholt.":"Нет соединения. Синхронизация пройдёт позже.",
+"Dieses Repo ist öffentlich. Deine Familiendaten wären für alle sichtbar, deshalb lädt Astwerk hier nichts hoch. Nimm ein privates Repo.":"Этот репозиторий открыт для всех. Данные вашей семьи увидел бы любой, поэтому Astwerk ничего сюда не загружает. Возьмите приватный репозиторий.",
+"Der Speicher auf diesem Gerät ist voll. Entferne ein paar Fotos.":"Память на этом устройстве заполнена. Уберите несколько фотографий.",
+"Astwerk sichert jede Änderung von selbst und hält deine Geräte auf demselben Stand. Dafür brauchst du ein eigenes privates GitHub-Repo.":"Astwerk сам сохраняет каждое изменение и синхронизирует ваши устройства. Для этого нужен собственный приватный репозиторий на GitHub.",
+"Wird gerade abgeglichen …":"Идёт синхронизация …",
+"Einrichten":"Настроить",
+"Jetzt abgleichen":"Синхронизировать",
+"Schlüssel kopieren":"Скопировать ключ",
+"Neu verbinden":"Подключить заново",
+"Trennen":"Отключить",
+"Schreib das Repo so: dein-name/Astwerk-Daten":"Запишите репозиторий так: ваше-имя/Astwerk-Daten",
+"Der Schlüssel fehlt noch.":"Не указан ключ.",
+"Wird geprüft …":"Проверка …",
+"Verbunden, aber der erste Abgleich hat nicht geklappt.":"Подключено, но первая синхронизация не удалась.",
+"Backup und Sync sind eingerichtet":"Копия и синхронизация настроены",
+"Zurückholen":"Вернуть",
+"aktuell":"текущая",
+"Dieser Stand ist schon der aktuelle.":"Это и есть текущая версия.",
+"Früherer Stand zurückgeholt":"Прежняя версия восстановлена",
+"Suche läuft …":"Проверка …",
+"Neue Version gefunden, sie wird gleich geladen.":"Найдена новая версия, сейчас она загрузится.",
+"Du hast die neueste Version.":"У вас последняя версия.",
+"Das Update ist noch unterwegs. Astwerk versucht es in ein paar Minuten wieder.":"Обновление ещё в пути. Astwerk попробует снова через несколько минут.",
+"Keine Verbindung. Versuch es später noch einmal.":"Нет соединения. Попробуйте позже.",
+"Astwerk wurde aktualisiert":"Astwerk обновлён",
+"Astwerk: dein Stammbaum als App, kostenlos und ohne Werbung.":"Astwerk: семейное древо в телефоне, бесплатно и без рекламы.",
+"Link kopiert. Füg ihn in eine Nachricht ein.":"Ссылка скопирована. Вставьте её в сообщение.",
+"Der Link lautet: borisenok-hermann.github.io/Astwerk":"Ссылка: borisenok-hermann.github.io/Astwerk",
+"Brief kopiert":"Письмо скопировано",
+"Kopieren hat nicht geklappt.":"Не удалось скопировать.",
+"Fotos kann nur hinzufügen, wer diese Seite bearbeiten darf.":"Добавлять фото может только тот, у кого есть право на редактирование.",
+"Verbindung gelöst":"Связь убрана",
+"Schlüssel kopiert. Gib ihn nur auf deinen eigenen Geräten ein.":"Ключ скопирован. Вводите его только на своих устройствах.",
+"Getrennt. Dein Baum bleibt hier und im Repo erhalten.":"Отключено. Древо остаётся здесь и в репозитории.",
+"Name kopiert":"Имя скопировано",
+"Familie Lindhof":"Семья Lindhof",
+"Tischler":"Столяр",
+"Lehrerin":"Учительница",
+"Schiffbauer":"Судостроитель",
+"Buchhändlerin":"Продавец книг",
+"Hafenlotse":"Портовый лоцман",
+"Müller":"Мельник",
+"Fischer":"Рыбак",
+"Kasachstan und Sowjetunion":"Казахстан и СССР",
+"Deutschland und weltweit":"Германия и весь мир",
+"Deutsche in Kasachstan":"Немцы в Казахстане",
+"Listen der in die Kasachische SSR deportierten Deutschen, noch unvollständig, Suche auf Russisch":"Списки немцев, депортированных в Казахскую ССР, пока неполные",
+"Offene Liste":"Открытый список",
+"Verfolgte in der Sowjetunion, öffnet die Namensliste gleich an der richtigen Stelle":"Жертвы репрессий в СССР, список имён откроется сразу на нужном месте",
+"Staatsarchiv Nordkasachstan":"Госархив Северо-Казахстанской области",
+"Archiv in Petropawlowsk, Auskunft auf Antrag":"Архив в Петропавловске, справки по запросу",
+"eGov Kasachstan":"eGov Казахстан",
+"Archivauskunft online beantragen, nur mit kasachischer Anmeldung":"Архивная справка онлайн, только с казахстанской учётной записью",
+"Präsidentenarchiv Kasachstan":"Архив Президента Казахстана",
+"Politische Akten ab 1918":"Политические документы с 1918 года",
+"Bundesarchiv invenio":"Бундесархив invenio",
+"Einwandererzentralstelle: „Suche ohne Anmeldung“, dann „Namenssuche“":"Картотека переселенцев (EWZ): нажмите «Suche ohne Anmeldung», затем «Namenssuche»",
+"Forum VGD":"Форум ВГД",
+"Größeres russisches Ahnenforum mit Kasachstan-Themen":"Крупный форум по генеалогии с темами о Казахстане",
+"Weltweite Urkunden, kostenlos mit Anmeldung":"Документы со всего мира, бесплатно после регистрации",
+"Stammbäume anderer Forscher (Verein für Computergenealogie)":"Родословные других исследователей (на немецком)",
+"Verlustlisten Erster Weltkrieg":"Списки потерь Первой мировой войны",
+"Gefallene, Verwundete und Vermisste der deutschen Armee":"Погибшие, раненые и пропавшие без вести немецкой армии",
+"Eingescannte Kirchenbücher, vor allem katholisch":"Сканы церковных книг, в основном католических",
+"Evangelische Kirchenbücher, kostenpflichtig":"Лютеранские и реформатские церковные книги, платно",
+"Bremer Standesamtsregister, Ortsfamilienbücher, Passregister":"Бремен: книги ЗАГС, семейные книги, реестры паспортов",
+"Bremer Passagierlisten":"Списки пассажиров Бремена",
+"Auswanderer über Bremerhaven":"Эмигранты через Бремерхафен",
+"Verfolgte und Zwangsarbeiter der NS-Zeit":"Жертвы нацизма и подневольные рабочие",
+"Volksbund Gräbersuche":"Фольксбунд: поиск захоронений",
+"Deutsche Kriegstote beider Weltkriege":"Немецкие солдаты, погибшие в двух мировых войнах"};
+const WORDS={person:[['Person','Personen'],['человек','человека','человек']],hit:[['Treffer','Treffer'],['совпадение','совпадения','совпадений']],year:[['Jahr','Jahre'],['год','года','лет']],gen:[['Generation','Generationen'],['поколение','поколения','поколений']]};
+let langP=mem.get(LS+'.lang'),lang='de';
+const pickLang=()=>lang=langP==='de'||langP==='ru'?langP:/^ru\b/i.test(navigator.language||'')?'ru':'de';
+const loc=()=>lang==='ru'?'ru-RU':'de-DE';
+const tr=(s,...a)=>((lang==='ru'&&RU[s])||s||'').replace(/\{(\d)\}/g,(m,i)=>a[i]??'');
+const plu=(n,k)=>{const f=WORDS[k];if(lang!=='ru')return f[0][+(n!==1)];const a=n%10,b=n%100;return f[1][a===1&&b!==11?0:a>1&&a<5&&(b<12||b>14)?1:2]};
+const whyTr=w=>lang==='ru'?String(w||'').split(', ').map(x=>{const m=/^Geburtsjahr (\d+) statt (\d+)$/.exec(x);return m?tr('Geburtsjahr {0} statt {1}',m[1],m[2]):tr(x)}).join(', '):w;
+const famTitle=l=>lang!=='ru'?'Familie '+l:'Семья '+(/(ов|ев|ёв|ин|ын)$/.test(l)?l+'ых':/(ова|ева|ёва|ина|ына)$/.test(l)?l.slice(0,-1)+'ых':/ск(ий|ая)$/.test(l)?l.slice(0,-2)+'их':l);
+/* Feste Texte der Seite: beim Start gemerkt, bevor Familiendaten hineinkommen */
+const FIX=[];{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const m=n,t=m.data.trim();if(t&&!/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)&&RU[t])FIX.push([v=>m.data=v,m.data,t])}
+ for(const e of document.querySelectorAll('[aria-label],[placeholder]'))for(const a of['aria-label','placeholder']){const t=e.getAttribute(a);if(t&&RU[t])FIX.push([v=>e.setAttribute(a,v),t,t])}
+ for(const x of FIX){const[f,o,t]=x;x[3]=()=>f(o.replace(t,()=>tr(t)))}}
+function setLang(){pickLang();document.documentElement.lang=lang;for(const x of FIX)x[3]();$('langSel').value=langP||''}
+setLang();
 const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let P={},meta={title:'',me:''},real=null,demo=false,ready=false,tab='tree',focus=mem.get(LS+'.focus')||'',undo=null;
 let D={},sync=mem.get(LS+'.sync'),db=null,assets=null,downloads=null,local=false,pending={},queue=Promise.resolve(),form=null;
 
 /* ---------- Personen und Verwandtschaft ---------- */
-const name=p=>[p.first,p.last].filter(Boolean).join(' ')||'Ohne Namen',fullName=p=>p.pat?[p.first,p.pat,p.last].filter(Boolean).join(' '):name(p);
+const name=p=>[p.first,p.last].filter(Boolean).join(' ')||tr('Ohne Namen'),fullName=p=>p.pat?[p.first,p.pat,p.last].filter(Boolean).join(' '):name(p);
 const par=p=>(p.parents||[]).map(i=>P[i]).filter(Boolean);
 const year=s=>(/\d{4}/.exec(s||'')||[''])[0];
 const kids=p=>Object.values(P).filter(c=>(c.parents||[]).includes(p.id)).sort((a,b)=>(year(a.born)||'9999').localeCompare(year(b.born)||'9999'));
 const mates=p=>{const s=new Set(p.partners||[]);for(const o of Object.values(P))if((o.partners||[]).includes(p.id))s.add(o.id);for(const c of kids(p))for(const i of c.parents)if(i!==p.id)s.add(i);s.delete(p.id);return[...s].map(i=>P[i]).filter(Boolean)};
 const sibs=p=>Object.values(P).filter(o=>o.id!==p.id&&(o.parents||[]).some(i=>P[i]&&(p.parents||[]).includes(i)));
-const life=p=>{const b=year(p.born),d=year(p.died),dead=p.dead||p.died;return b&&dead?`${b} – ${d||'?'}`:b?`* ${b}`:d?`† ${d}`:dead?'verstorben':''};
+const life=p=>{const b=year(p.born),d=year(p.died),dead=p.dead||p.died;return b&&dead?`${b} – ${d||'?'}`:b?`* ${b}`:d?`† ${d}`:dead?(lang==='ru'?g(p,'умер','умерла','умер(ла)'):'verstorben'):''};
 const g=(p,m,w,x)=>p.sex==='m'?m:p.sex==='w'?w:x;
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 const ups=p=>{const m=new Map([[p.id,0]]);let l=[p];for(let d=1;l.length&&d<40;d++){const n=[];for(const a of l)for(const b of par(a))if(!m.has(b.id)){m.set(b.id,d);n.push(b)}l=n}return m};
+function steps(a,p){const A=ups(a),B=ups(p);let k=null;for(const[i,d]of A)if(B.has(i)&&(!k||d+B.get(i)<k[0]+k[1]))k=[d,B.get(i)];return k}
 function blood(a,p){
- if(a.id===p.id)return'Du';const A=ups(a),B=ups(p);let k=null;
- for(const[i,d]of A)if(B.has(i)&&(!k||d+B.get(i)<k[0]+k[1]))k=[d,B.get(i)];
- if(!k)return'';const[u,v]=k,ur=n=>'ur'.repeat(Math.max(0,n));
+ if(a.id===p.id)return'Du';const k=steps(a,p);if(!k)return'';const[u,v]=k,ur=n=>'ur'.repeat(Math.max(0,n));
  if(!v)return u===1?g(p,'Vater','Mutter','Elternteil'):cap(ur(u-2)+'groß'+g(p,'vater','mutter','elternteil'));
  if(!u)return v===1?g(p,'Sohn','Tochter','Kind'):cap(ur(v-2)+g(p,'enkel','enkelin','enkelkind'));
  if(u===1&&v===1){const s=(a.parents||[]).filter(i=>(p.parents||[]).includes(i)).length,h=s===1&&par(a).length>1&&par(p).length>1;return h?g(p,'Halbbruder','Halbschwester','Halbgeschwister'):g(p,'Bruder','Schwester','Geschwister')}
@@ -233,7 +564,30 @@ function blood(a,p){
  if(u===1)return cap(ur(v-3)+(v>2?'groß':'')+g(p,'neffe','nichte','neffe/nichte'));
  const n=Math.min(u,v)-1,r=Math.abs(u-v);return g(p,'Cousin','Cousine','Cousin/Cousine')+(n>1?` ${n}. Grades`:'')+(r?`, ${r} Generation${r>1?'en':''} versetzt`:'');
 }
-function kin(p){
+/* Russisch hat eigene Wörter für Schwiegereltern, Schwager und entfernte Cousins, deshalb eigene Regeln */
+function bloodRu(a,p){
+ if(a.id===p.id)return'вы';const k=steps(a,p);if(!k)return'';const[u,v]=k,pra=n=>'пра'.repeat(Math.max(0,n)),old=n=>pra(n)+g(p,'дедушка','бабушка','дедушка/бабушка'),nef=g(p,'племянник','племянница','племянник/племянница');
+ const deg=n=>{const w=['','двоюродн','троюродн','четвероюродн','пятиюродн','шестиюродн'][n]||n+'-юродн';return w+g(p,'ый','ая','ый/ая')+' '};
+ if(!v)return u===1?g(p,'отец','мать','родитель'):old(u-2);
+ if(!u)return v===1?g(p,'сын','дочь','ребёнок'):pra(v-2)+g(p,'внук','внучка','внук/внучка');
+ if(u===1&&v===1){const c=par(a).filter(i=>(p.parents||[]).includes(i.id)),h=c.length===1&&par(a).length>1&&par(p).length>1;return(h?(c[0].sex==='w'?'единоутробн':c[0].sex==='m'?'единокровн':'неполнородн')+g(p,'ый','ая','ый/ая')+' ':'')+g(p,'брат','сестра','брат/сестра')}
+ const gn=n=>pra(n)+'внучат'+g(p,'ый','ая','ый/ая')+' ';
+ if(u===v)return deg(u-1)+g(p,'брат','сестра','брат/сестра');
+ if(u>v)return u-v===1?(v>1?deg(v-1):'')+g(p,'дядя','тётя','дядя/тётя'):deg(v)+old(u-v-2);
+ return(u>1?deg(u-1):'')+(v-u>1?gn(v-u-2):'')+nef;
+}
+function kinRu(p){
+ const a=P[meta.me];if(!a)return'';const b=blood(a,p);if(b)return cap(bloodRu(a,p));const M=mates(a),sp=q=>g(q,'супруга','супруги','супруга(и)');
+ if(M.some(m=>m.id===p.id))return g(p,'Супруг','Супруга','Супруг(а)');
+ for(const m of M){const k=steps(m,p);if(!k)continue;const[u,v]=k,he=m.sex==='w',she=m.sex==='m';
+  if(u===1&&!v&&(he||she)&&(p.sex==='m'||p.sex==='w'))return he?g(p,'Тесть','Тёща'):g(p,'Свёкор','Свекровь');
+  if(u===1&&v===1&&(he||she)&&(p.sex==='m'||p.sex==='w'))return he?g(p,'Шурин','Свояченица'):g(p,'Деверь','Золовка');
+  return cap(bloodRu(m,p))+' '+sp(m)}
+ for(const m of mates(p)){const k=steps(a,m);if(!k)continue;if((!k[0]||k[0]===1)&&k[1]===1)return g(p,'Зять','Невестка','Зять/невестка');return g(p,'Супруг','Супруга','Супруг(а)')+': '+(m.first||name(m))+', '+bloodRu(a,m)}
+ return'';
+}
+const kin=p=>lang==='ru'?kinRu(p):kinDe(p);
+function kinDe(p){
  const a=P[meta.me];if(!a)return'';const b=blood(a,p);if(b)return b;const M=mates(a);
  if(M.some(m=>m.id===p.id))return g(p,'Partner','Partnerin','Partner/in');
  for(const m of M){const r=blood(m,p);if(r==='Vater'||r==='Mutter')return'Schwieger'+r.toLowerCase();if(r==='Bruder')return'Schwager';if(r==='Schwester')return'Schwägerin';if(r)return r+' von '+(m.first||name(m))}
@@ -253,7 +607,7 @@ function face(p){let h=0;for(const c of p.id||p.first||'x')h=(h*31+c.charCodeAt(
 const av=p=>{const u=src(p.photo),t=u&&thumb(u,cropOf(p.crop));return`<span class="av"${t?` data-th="${t.id}"`:''}>${t?.url?`<img alt="" src="${t.url}">`:`<img alt="" src="${face(p)}">`}</span>`};
 
 /* ---------- Speichern ---------- */
-function status(t){$('where').textContent=t}
+let whereT='';function status(t){whereT=t;$('where').textContent=tr(t)}
 /* Fotos liegen in IndexedDB, weil localStorage nur wenige MB fasst. Erst wenn ein Foto dort sicher ist, steht im Baum nur noch sein Verweis gh:<hash>. */
 let idbP;const saved=new Set(),saving=new Set();
 const idb=()=>idbP??=new Promise((r,j)=>{const q=indexedDB.open('astwerk',1);q.onupgradeneeded=()=>q.result.createObjectStore('fotos');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)});
@@ -264,7 +618,7 @@ async function loadLocal(){const s=mem.get(LS);if(!s)return;const n=s.P||{},need
  if(need.length)try{const got=Promise.all(need.map(k=>idbDo('readonly',o=>o.get(k)).then(u=>{if(u){urls.set(k,u);refs.set(u,k);saved.add(u)}})));await Promise.race([got,new Promise((_,j)=>setTimeout(()=>j(new Error('Fotospeicher antwortet nicht')),4000))])}catch(e){console.warn(e)}
  for(const p of Object.values(n))if(urls.has(p.photo))p.photo=urls.get(p.photo);
  if(demo){real.P=n;real.meta=s.meta||real.meta}else{P=n;meta=s.meta||meta}D=s.D||{}}
-function store(){if(demo)return true;if(local){const ok=mem.set(LS,{P:lean(),meta,D});if(!ok)toast('Der Speicher dieses Browsers ist voll oder gesperrt.');return ok}}
+function store(){if(demo)return true;if(local){const ok=mem.set(LS,{P:lean(),meta,D});if(!ok)toast(tr('Der Speicher dieses Browsers ist voll oder gesperrt.'));return ok}}
 function commit(changes,msg){ // {id: person | null}
  const before={};for(const i in changes){before[i]=P[i]?structuredClone(P[i]):null;if(changes[i])P[i]=changes[i];else delete P[i];if(local&&!demo){if(changes[i]){P[i].t=Date.now();delete D[i]}else D[i]=Date.now()}}
  write(changes);if(msg){undo=before;toast(msg,true)}render();
@@ -273,9 +627,9 @@ function write(ch){
  if(demo||local){store();later();return}
  if(!db)return;
  for(const i in ch){const v=ch[i]?structuredClone(ch[i]):null,tok={v};pending[i]=tok;
-  queue=queue.then(()=>v?db.doc('people/'+i).set(v):db.doc('people/'+i).delete()).catch(e=>{toast('Nicht gespeichert. Prüfe die Verbindung oder ob du hier bearbeiten darfst.');console.warn(e)}).then(()=>{if(pending[i]===tok)delete pending[i]})}
+  queue=queue.then(()=>v?db.doc('people/'+i).set(v):db.doc('people/'+i).delete()).catch(e=>{toast(tr('Nicht gespeichert. Prüfe die Verbindung oder ob du hier bearbeiten darfst.'));console.warn(e)}).then(()=>{if(pending[i]===tok)delete pending[i]})}
 }
-function saveMeta(){if(demo||local){if(!demo)meta.t=Date.now();store();later()}else if(db){const v={...meta};queue=queue.then(()=>db.doc('meta/tree').set(v)).catch(()=>toast('Einstellung wurde nicht gespeichert.'))}}
+function saveMeta(){if(demo||local){if(!demo)meta.t=Date.now();store();later()}else if(db){const v={...meta};queue=queue.then(()=>db.doc('meta/tree').set(v)).catch(()=>toast(tr('Einstellung wurde nicht gespeichert.')))}}
 let tt;function toast(m,u){const t=$('toast');t.firstElementChild.textContent=m;t.lastElementChild.hidden=!u;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,u?8000:4500)}
 async function goLocal(note){local=true;await loadLocal();ready=true;status(note);render();startSync()}
 async function boot(){
@@ -285,12 +639,12 @@ async function boot(){
   $('install').hidden=!/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.standalone===true;
   startUpdates();
   return goLocal('Gespeichert wird nur auf diesem Gerät. Mach ab und zu eine vollständige Sicherung.')}
- const late=setTimeout(()=>{if(!ready)$('sub').textContent='Das Laden dauert länger als sonst …'},10000);
+ const late=setTimeout(()=>{if(!ready)$('sub').textContent=tr('Das Laden dauert länger als sonst …')},10000);
  claude.use('assets').then(a=>assets=a);claude.use('downloads').then(d=>downloads=d);
  db=await claude.use('db');
  if(!db){clearTimeout(late);return goLocal('Ohne Anmeldung wird nur in diesem Browser gespeichert.')}
  status('Gespeichert wird bei dieser Seite in deinem Claude-Konto, auf allen deinen Geräten.');
- const fail=e=>{console.warn(e);if(!ready)$('sub').textContent='Der Baum lässt sich gerade nicht laden. Öffne die Seite noch einmal.'};
+ const fail=e=>{console.warn(e);if(!ready)$('sub').textContent=tr('Der Baum lässt sich gerade nicht laden. Öffne die Seite noch einmal.')};
  db.doc('meta/tree').onSnapshot(s=>{if(!s.exists)return;const d=s.data(),m={title:d.title||'',me:d.me||''};if(demo)real.meta=m;else{meta=m;if(ready)render()}},fail);
  db.collection('people').onSnapshot(s=>{
   if(s.metadata?.fromCache&&!s.docs.length)return;
@@ -323,7 +677,7 @@ function draw(){
  const tubes=tb('t1',w=>w+3,' transform="translate(0 4)"')+tb('t2',w=>w)+tb('t3',w=>w-2.4)+tb('t4',w=>Math.max(1.5,w*.16),' transform="translate(-2.4 -1)"');
  $('world').innerHTML=`<svg width="1" height="1">${tubes}</svg>`+N.map(({p,x,y,f})=>{
   const u=par(p).some(a=>!on.has(a.id)),d=kids(p).some(a=>!on.has(a.id));
-  return`<button class="p${f?' me':''}" style="left:${x-W/2}px;top:${y}px" data-a="open" data-id="${esc(p.id)}">${av(p)}<span class="lb"><b>${esc(name(p))}</b>${life(p)?`<small>${esc(life(p))}</small>`:''}</span>${u?`<i class="u" data-a="center" data-id="${esc(p.id)}" title="Vorfahren zeigen">↑</i>`:''}${d?`<i class="d" data-a="center" data-id="${esc(p.id)}" title="Kinder zeigen">↓</i>`:''}${badge(p)}</button>`}).join('');
+  return`<button class="p${f?' me':''}" style="left:${x-W/2}px;top:${y}px" data-a="open" data-id="${esc(p.id)}">${av(p)}<span class="lb"><b>${esc(name(p))}</b>${life(p)?`<small>${esc(life(p))}</small>`:''}</span>${u?`<i class="u" data-a="center" data-id="${esc(p.id)}" title="${tr('Vorfahren zeigen')}">↑</i>`:''}${d?`<i class="d" data-a="center" data-id="${esc(p.id)}" title="${tr('Kinder zeigen')}">↓</i>`:''}${badge(p)}</button>`}).join('');
  miniDraw(N,pd);
  if(drawn!==focus){drawn=focus;mem.set(LS+'.focus',focus);fit(true)}
 }
@@ -362,26 +716,26 @@ function zoom(z,x,y){const k=Math.min(2.2,Math.max(.12,T.k*z)),r=k/T.k;T={k,x:x-
  const ro=new ResizeObserver(()=>{if(tab==='tree')fit(true)});ro.observe(s)}
 
 /* ---------- Seiten ---------- */
-const sorted=()=>Object.values(P).sort((a,b)=>((a.last||'')+' '+(a.first||'')).localeCompare((b.last||'')+' '+(b.first||''),'de'));
+const sorted=()=>Object.values(P).sort((a,b)=>((a.last||'')+' '+(a.first||'')).localeCompare((b.last||'')+' '+(b.first||''),lang));
 const opts=(sel,none)=>(none?`<option value="">${none}</option>`:'')+sorted().map(p=>`<option value="${esc(p.id)}"${p.id===sel?' selected':''}>${esc(fullName(p))}${life(p)?' ('+esc(life(p))+')':''}</option>`).join('');
 function render(){
  const n=Object.keys(P).length,e=ready&&!n;$('demo').hidden=!demo;$('zoom').hidden=!n;
  for(const v of['tree','list','days','arch','more'])$(v).hidden=v!==tab||(v==='tree'&&e);$('empty').hidden=!(e&&tab==='tree');
  document.querySelectorAll('nav button').forEach(b=>b.dataset.t===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  if(!ready)return;
- $('title').textContent=meta.title||'Astwerk';fitTitle();$('sub').textContent=(n===1?'1 Person':n+' Personen')+(sync&&!demo?' · '+syncShort():'');
+ $('title').textContent=meta.title||'Astwerk';fitTitle();$('sub').textContent=n+' '+plu(n,'person')+(sync&&!demo?' · '+syncShort():'');
  navBadge();$('ask').hidden=!(auto===null&&canAuto()&&tab==='tree'&&Object.values(P).some(fits));$('zoom').hidden=!n||demo||!$('ask').hidden;$('plus').hidden=!n;autoLater();
  if(tab==='tree'&&n)draw();if(tab==='list')list();if(tab==='days')days();if(tab==='arch')arch();if(tab==='more')more();
 }
 function fitTitle(){const t=$('title');if(!t.clientWidth)return;let z=32;do t.style.fontSize=z+'px';while(t.scrollWidth>t.clientWidth&&--z>19)}
 function list(){const q=$('q').value.trim().toLowerCase(),r=sorted().filter(p=>!q||[p.first,p.pat,p.last,p.maiden,p.bornAt,p.diedAt,p.job,p.born,p.died].join(' ').toLowerCase().includes(q));
- $('listOut').innerHTML=r.map(p=>`<button class="row" data-a="open" data-id="${esc(p.id)}">${av(p)}<span><b>${esc(fullName(p))}</b><small>${esc([life(p),p.bornAt].filter(Boolean).join(' · '))}</small></span>${badge(p)}<em>${esc(kin(p))}</em></button>`).join('')||`<p class="hint" style="padding:18px 0">${q?'Niemand gefunden. Versuch nur einen Teil des Namens.':'Noch keine Personen. Trag dich im Baum als Erstes ein.'}</p>`;
- if(!q)$('listOut').insertAdjacentHTML('beforeend','<div class="acts"><button class="btn" data-a="first">Person hinzufügen</button></div>')}
+ $('listOut').innerHTML=r.map(p=>`<button class="row" data-a="open" data-id="${esc(p.id)}">${av(p)}<span><b>${esc(fullName(p))}</b><small>${esc([life(p),p.bornAt].filter(Boolean).join(' · '))}</small></span>${badge(p)}<em>${esc(kin(p))}</em></button>`).join('')||`<p class="hint" style="padding:18px 0">${q?tr('Niemand gefunden. Versuch nur einen Teil des Namens.'):tr('Noch keine Personen. Trag dich im Baum als Erstes ein.')}</p>`;
+ if(!q)$('listOut').insertAdjacentHTML('beforeend',`<div class="acts"><button class="btn" data-a="first">${tr('Person hinzufügen')}</button></div>`)}
 const dm=s=>{const m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})?/.exec((s||'').trim());return m&&+m[2]<=12&&+m[1]<=31?[+m[1],+m[2],+m[3]||0]:null};
 function days(){const now=new Date(),t=new Date(now.getFullYear(),now.getMonth(),now.getDate()),A=[];
  for(const p of Object.values(P))for(const[k,l]of[['born','Geburtstag'],['died','Todestag']]){const d=dm(p[k]);if(!d)continue;let x=new Date(t.getFullYear(),d[1]-1,d[0]);if(x<t)x=new Date(t.getFullYear()+1,d[1]-1,d[0]);A.push({p,x,l,k,n:d[2]?x.getFullYear()-d[2]:0,in:Math.round((x-t)/864e5)})}
  A.sort((a,b)=>a.x-b.x);
- $('daysOut').innerHTML=A.map(a=>{const dead=a.p.dead||a.p.died;return`<button class="row" data-a="open" data-id="${esc(a.p.id)}">${av(a.p)}<span><b>${esc(name(a.p))}</b><small>${a.n?(a.k==='born'?(dead?`${a.n}. Geburtstag (verstorben)`:`wird ${a.n}`):`${a.n}. Todestag`):a.l}</small></span><em>${a.in===0?'heute':a.in===1?'morgen':a.x.toLocaleDateString('de-DE',{day:'numeric',month:'long'})}</em></button>`}).join('')||'<p class="hint">Sobald jemand ein volles Geburtsdatum hat, zum Beispiel 14.03.1952, steht der Tag hier.</p>'}
+ $('daysOut').innerHTML=A.map(a=>{const dead=a.p.dead||a.p.died;return`<button class="row" data-a="open" data-id="${esc(a.p.id)}">${av(a.p)}<span><b>${esc(name(a.p))}</b><small>${a.n?(a.k==='born'?tr(dead?'{0}. Geburtstag (verstorben)':'wird {0}',a.n,plu(a.n,'year')):tr('{0}. Todestag',a.n,plu(a.n,'year'))):tr(a.l)}</small></span><em>${a.in===0?tr('heute'):a.in===1?tr('morgen'):a.x.toLocaleDateString(loc(),{day:'numeric',month:'long'})}</em></button>`}).join('')||`<p class="hint">${tr('Sobald jemand ein volles Geburtsdatum hat, zum Beispiel 14.03.1952, steht der Tag hier.')}</p>`}
 const ARCH=[['Kasachstan und Sowjetunion',[
 ['Deutsche in Kasachstan','Listen der in die Kasachische SSR deportierten Deutschen, noch unvollständig, Suche auf Russisch','https://de-archiv.kz/de/baza-dannyh'],
 ['Offene Liste','Verfolgte in der Sowjetunion, öffnet die Namensliste gleich an der richtigen Stelle',p=>p&&olFrom(p)[0]?.[1]||OL],
@@ -401,9 +755,9 @@ const ARCH=[['Kasachstan und Sowjetunion',[
 ['Arolsen Archives','Verfolgte und Zwangsarbeiter der NS-Zeit','https://collections.arolsen-archives.org/'],
 ['Volksbund Gräbersuche','Deutsche Kriegstote beider Weltkriege','https://www.volksbund.de/']]]];
 let ruFor='';
-function arch(){const s=$('who'),v=P[s.value]?s.value:focus;s.innerHTML=opts(v)||'<option value="">Noch keine Personen</option>';links();hits()}
+function arch(){const s=$('who'),v=P[s.value]?s.value:focus;s.innerHTML=opts(v)||`<option value="">${tr('Noch keine Personen')}</option>`;links();hits()}
 function links(){const p=P[$('who').value];if(document.activeElement!==$('ruL')&&document.activeElement!==$('ruF')||ruFor!==p?.id){ruFor=p?.id;const n=p?ruOf(p):null;$('ruL').value=n?n.l.join(', '):'';$('ruF').value=n?n.f.join(', '):''}
- $('archOut').innerHTML=ARCH.map(([h,l])=>`<h3>${h}</h3>`+l.map(([n,t,u])=>`<a class="row" target="_blank" rel="noopener" href="${esc(typeof u==='function'?u(p):u)}"><span><b>${n}</b><small>${t}</small></span><em>Öffnen</em></a>`).join('')).join('')}
+ $('archOut').innerHTML=ARCH.map(([h,l])=>`<h3>${tr(h)}</h3>`+l.map(([n,t,u])=>`<a class="row" target="_blank" rel="noopener" href="${esc(typeof u==='function'?u(p):u)}"><span><b>${tr(n)}</b><small>${tr(t)}</small></span><em>${tr('Öffnen')}</em></a>`).join('')).join('')}
 
 /* Russische Schreibweise: Vorschlag nach Regeln, vom Nutzer korrigierbar und in p.ru gespeichert */
 const VN={adam:'Адам',adolf:'Адольф',albert:'Альберт',alexander:'Александр',aleksandr:'Александр',alexej:'Алексей',aleksej:'Алексей',alfred:'Альфред',alma:'Альма',amalia:'Амалия',andreas:'Андрей,Андреас',andrej:'Андрей',andrei:'Андрей',anna:'Анна',anton:'Антон',arthur:'Артур',artur:'Артур',august:'Август',barbara:'Варвара,Барбара',berta:'Берта',christian:'Христиан,Кристиан',christina:'Христина,Кристина',daniel:'Даниил,Даниель',david:'Давид',dimitri:'Дмитрий',dmitri:'Дмитрий',eduard:'Эдуард',ekaterina:'Екатерина',elena:'Елена',elisabeth:'Елизавета',elsa:'Эльза',emilia:'Эмилия',emma:'Эмма',erna:'Эрна',ernst:'Эрнст',eugen:'Евгений',eva:'Ева',ferdinand:'Фердинанд',franz:'Франц',frieda:'Фрида',friedrich:'Фридрих,Федор',georg:'Георгий,Егор',gottfried:'Готфрид',gottlieb:'Готлиб',gustav:'Густав',heinrich:'Генрих,Андрей',helena:'Елена',helene:'Елена',hermann:'Герман',ida:'Ида',igor:'Игорь',irene:'Ирина',irina:'Ирина',irma:'Ирма',ivan:'Иван',iwan:'Иван',jakob:'Яков',jekaterina:'Екатерина',johann:'Иван,Иоганн',johannes:'Иван,Иоганнес',josef:'Иосиф',joseph:'Иосиф',karl:'Карл',katharina:'Екатерина,Катарина',konrad:'Кондрат,Конрад',konstantin:'Константин',leo:'Лев,Лео',leonhard:'Леонгард',lidia:'Лидия',lydia:'Лидия',ludmila:'Людмила',ludwig:'Людвиг',luise:'Луиза',margarethe:'Маргарита',margarita:'Маргарита',maria:'Мария',martha:'Марта',martin:'Мартин,Мартын',matthias:'Матвей,Матиас',michael:'Михаил',michail:'Михаил',natalia:'Наталья,Наталия',nikolai:'Николай',nikolaj:'Николай',nikolaus:'Николай',nina:'Нина',olga:'Ольга',oskar:'Оскар',otto:'Отто',paul:'Павел,Пауль',pavel:'Павел',peter:'Петр',philipp:'Филипп',pjotr:'Петр',reinhold:'Рейнгольд',robert:'Роберт',rosa:'Роза',rudolf:'Рудольф',samuel:'Самуил',sergei:'Сергей',sergej:'Сергей',sofia:'Софья,София',sophie:'Софья,София',stefan:'Степан',svetlana:'Светлана',tamara:'Тамара',tatjana:'Татьяна',theodor:'Федор,Теодор',valentina:'Валентина',viktor:'Виктор',vladimir:'Владимир',waldemar:'Владимир,Вальдемар',wassili:'Василий',wilhelm:'Вильгельм,Василий',wladimir:'Владимир',woldemar:'Владимир,Вольдемар'};
@@ -427,7 +781,7 @@ function jsonp(q){return new Promise((ok,no)=>{const u=JSON.stringify(OL+'api.ph
 async function ol(q){let j;if(olWay!=='jsonp')try{const r=await fetch(OL+'api.php?'+new URLSearchParams({action:'query',format:'json',origin:'*',...q}));if(!r.ok)throw Object.assign(new Error('Offene Liste '+r.status),{status:r.status});j=await r.json();olWay='cors'}catch(e){if(e.status||olWay==='cors')throw e}
  if(!j){j=await jsonp(q);olWay='jsonp'}if(j.error)throw new Error(String(j.error.info||j.error));return j.query||{}}
 const low=s=>s.toLowerCase().replace(/ё/g,'е');
-async function findOne(p){const n=ruOf(p),y=+year(p.born)||0,about=/um|ca|etwa|vor|nach/i.test(p.born||''),dads=par(p).filter(q=>q.sex!=='w').flatMap(q=>ruOf(q).f).map(low),own=p.pat?low(toRu(p.pat)):'',out=new Map();
+async function findOne(p){const n=ruOf(p),y=+year(p.born)||0,about=/um|ca|etwa|vor|nach|ок|до|после|прим/i.test(p.born||''),dads=par(p).filter(q=>q.sex!=='w').flatMap(q=>ruOf(q).f).map(low),own=p.pat?low(toRu(p.pat)):'',out=new Map();
  for(const l of n.l.slice(0,3))for(const f of(n.f.length?n.f:['']).slice(0,3)){const L=l[0].toUpperCase()+l.slice(1),q=await ol({list:'allpages',apprefix:L+(f?' '+f[0].toUpperCase()+f.slice(1):' '),aplimit:500});
   for(const a of q.allpages||[]){const m=/^(\S+)\s+(\S+)(?:\s+([^\s(]+))?.*?(?:\((\d{4}))?/.exec(a.title),Y=+(/\((\d{4})/.exec(a.title)||[])[1]||0;if(!m||low(m[1])!==low(L))continue;if(f&&low(m[2])!==low(f))continue;
    let s=0;const why=[];if(y&&Y){const d=Math.abs(y-Y);if(d>(about?6:2))continue;s+=d?1:3;why.push(d?`Geburtsjahr ${Y} statt ${y}`:'Geburtsjahr passt')}
@@ -437,9 +791,9 @@ async function findOne(p){const n=ruOf(p),y=+year(p.born)||0,about=/um|ca|etwa|v
  if(l.length)try{const q=await ol({prop:'categories',pageids:l.map(x=>x.id).join('|'),cllimit:500});for(const x of l)x.c=(q.pages?.[x.id]?.categories||[]).map(c=>c.title.replace(/^[^:]+:/,'')).filter(c=>!/^(Все мартирологи|Формуляр)$/.test(c)).slice(0,3).join(', ')}catch(e){console.warn(e)}
  HIT.set(p.id,l);KEEP[p.id]={sig:sig(p),at:Date.now(),l:[...l],more:l.more};mem.set(LS+'.hits',KEEP);return l}
 async function find(ids){const me=++run;let done=0,skip=0,shown=[];SHOW=ids;runErr=false;
- try{for(const i of ids){const p=P[i];if(!p)continue;if(+year(p.born)>1960||!ruOf(p).l.length){skip++;continue}runTxt=`Suche ${name(p)} (${done+skip+1} von ${ids.length}) …`;hits();shown.push(await findOne(p));done++;if(me!==run)return;if(ids.length>1)await new Promise(r=>setTimeout(r,500))}
-  const n=shown.reduce((a,l)=>a+l.length,0);runTxt=(n?`${n} mögliche Treffer. Gleicher Name heißt noch nicht dieselbe Person, prüfe Geburtsort und Vatersname.`:'Keine Treffer. Probier eine andere russische Schreibweise.')+(skip?` ${skip} ausgelassen (nach 1960 geboren oder ohne Nachnamen).`:'')}
- catch(e){console.warn(e);if(me===run)runTxt=window.claude?.use?'In der Claude-Version ist die automatische Suche gesperrt. Nimm dafür Astwerk auf deinem Home-Bildschirm.':'Die Offene Liste ist gerade nicht erreichbar. Tippe auf einen Namen, dann öffnet sich ihre Namensliste an der richtigen Stelle.';runErr=me===run}
+ try{for(const i of ids){const p=P[i];if(!p)continue;if(+year(p.born)>1960||!ruOf(p).l.length){skip++;continue}runTxt=tr('Suche {0} ({1} von {2}) …',name(p),done+skip+1,ids.length);hits();shown.push(await findOne(p));done++;if(me!==run)return;if(ids.length>1)await new Promise(r=>setTimeout(r,500))}
+  const n=shown.reduce((a,l)=>a+l.length,0);runTxt=(n?tr('{0} mögliche Treffer. Gleicher Name heißt noch nicht dieselbe Person, prüfe Geburtsort und Vatersname.',n):tr('Keine Treffer. Probier eine andere russische Schreibweise.'))+(skip?' '+tr('{0} ausgelassen (nach 1960 geboren oder ohne Nachnamen).',skip):'')}
+ catch(e){console.warn(e);if(me===run)runTxt=window.claude?.use?tr('In der Claude-Version ist die automatische Suche gesperrt. Nimm dafür Astwerk auf deinem Home-Bildschirm.'):tr('Die Offene Liste ist gerade nicht erreichbar. Tippe auf einen Namen, dann öffnet sich ihre Namensliste an der richtigen Stelle.');runErr=me===run}
  hits()}
 const olFrom=p=>{const n=ruOf(p);return n.l.flatMap(l=>(n.f.length?n.f:['']).map(f=>{const t=(l+' '+f+(f&&p.pat?' '+toRu(p.pat):'')).trim();return[t,OL+'Special:AllPages?from='+encodeURIComponent(t)]}))};let runErr=false;
 const olUrl=t=>OL+encodeURIComponent(t.replace(/ /g,'_'));
@@ -451,70 +805,70 @@ const sig=p=>canon([ruOf(p),year(p.born),par(p).filter(q=>q.sex!=='w').map(q=>ru
 const fits=p=>ruOf(p).l.length&&ruOf(p).f.length&&(+year(p.born)?+year(p.born)<=1960:p.dead||p.died);
 const open=(p,x)=>!(p.no||[]).includes(x.id)&&!(p.src||[]).some(y=>y.id===x.id);
 const strong=p=>demo?[]:(HIT.get(p.id)||[]).filter(x=>x.s>=3&&open(p,x));
-const badge=p=>{const n=strong(p).length;return n?`<i class="bd" aria-label="${n} mögliche Treffer im Archiv">${n}</i>`:''};
+const badge=p=>{const n=strong(p).length;return n?`<i class="bd" aria-label="${tr('{0} mögliche Treffer im Archiv',n)}">${n}</i>`:''};
 const due=()=>Object.values(P).filter(p=>fits(p)&&(KEEP[p.id]?.sig!==sig(p)||Date.now()-KEEP[p.id].at>2592e6));
 function autoLater(ms=4000){clearTimeout(aT);if(auto&&canAuto())aT=setTimeout(autoRun,ms)}
 async function autoRun(){if(!auto||!canAuto()||aBusy||document.hidden||!navigator.onLine||Date.now()-aErr<9e5)return;aBusy=true;
  try{for(let n=0;n<60;n++){const p=due()[0];if(!p||!auto||!canAuto()||document.hidden)break;autoTxt(p);const had=strong(p).length;await findOne(p);if(P[p.id]&&strong(P[p.id]).length!==had)softRender();await new Promise(r=>setTimeout(r,1500))}aErr=0}
- catch(e){console.warn(e);const first=!aErr;aErr=Date.now();if(first)toast('Die Offene Liste ist gerade nicht erreichbar. Astwerk versucht es später wieder.')}
+ catch(e){console.warn(e);const first=!aErr;aErr=Date.now();if(first)toast(tr('Die Offene Liste ist gerade nicht erreichbar. Astwerk versucht es später wieder.'))}
  aBusy=false;autoTxt();navBadge()}
 function softRender(){if(tab==='tree')draw();else if(tab==='list')list();else if(tab==='arch')hits();navBadge()}
 function navBadge(){const n=Object.values(P).reduce((a,p)=>a+strong(p).length,0);$('navB').hidden=!n;$('navB').textContent=n>99?'99+':n}
 function autoTxt(p){const el=$('autoTxt'),all=Object.values(P).filter(fits),d=due().length,last=Math.max(0,...Object.values(KEEP).map(k=>k.at));$('autoCb').checked=!!auto;$('autoCb').disabled=!canAuto();
- el.textContent=!canAuto()?'Das geht nur in Astwerk auf deinem Home-Bildschirm, nicht hier.':!auto?'Ausgeschaltet.':p?`Sucht gerade nach ${name(p)}, noch ${d} offen.`:aErr?'Die Offene Liste war zuletzt nicht erreichbar. Neuer Versuch in etwa 15 Minuten oder über „Diese Person suchen“.':!all.length?'Noch niemand zum Suchen da. Trag bei Eltern und Großeltern das Geburtsjahr ein.':d?`${d} Personen warten auf die Suche.`:`${all.length} ${all.length===1?'Person':'Personen'} durchsucht, zuletzt ${clock(last)}.`}
+ el.textContent=!canAuto()?tr('Das geht nur in Astwerk auf deinem Home-Bildschirm, nicht hier.'):!auto?tr('Ausgeschaltet.'):p?tr('Sucht gerade nach {0}, noch {1} offen.',name(p),d):aErr?tr('Die Offene Liste war zuletzt nicht erreichbar. Neuer Versuch in etwa 15 Minuten oder über „Diese Person suchen“.'):!all.length?tr('Noch niemand zum Suchen da. Trag bei Eltern und Großeltern das Geburtsjahr ein.'):d?tr('{0} Personen warten auf die Suche.',d):tr('{0} {1} durchsucht, zuletzt {2}.',all.length,plu(all.length,'person'),clock(last))}
 function setAuto(v){auto=v;mem.set(LS+'.auto',v);aErr=0;render();autoTxt();autoLater(300)}
-const hitRow=(i,x)=>`<div class="row" style="flex-wrap:wrap"><span style="flex:1 1 100%"><b lang="ru">${esc(x.t)}</b><small>${esc([x.why,x.c].filter(Boolean).join(' · '))}</small></span><a class="btn q" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(olUrl(x.t))}">Ansehen</a><button class="btn" data-a="hitOk" data-id="${esc(i)}" data-o="${x.id}">Passt</button><button class="btn q" data-a="hitNo" data-id="${esc(i)}" data-o="${x.id}">Passt nicht</button></div>`;
+const hitRow=(i,x)=>`<div class="row" style="flex-wrap:wrap"><span style="flex:1 1 100%"><b lang="ru">${esc(x.t)}</b><small>${esc([whyTr(x.why),x.c].filter(Boolean).join(' · '))}</small></span><a class="btn q" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(olUrl(x.t))}">${tr('Ansehen')}</a><button class="btn" data-a="hitOk" data-id="${esc(i)}" data-o="${x.id}">${tr('Passt')}</button><button class="btn q" data-a="hitNo" data-id="${esc(i)}" data-o="${x.id}">${tr('Passt nicht')}</button></div>`;
 function hits(){$('findTxt').textContent=runTxt;autoTxt(aBusy?due()[0]:null);const ep=P[$('who').value],L=(SHOW||Object.keys(P)).map(i=>P[i]).filter(Boolean).map(p=>[p,SHOW?(HIT.get(p.id)||[]).filter(x=>open(p,x)):strong(p)]).filter(x=>x[1].length);
- $('findOut').innerHTML=(runErr&&ep?`<div class="acts">${olFrom(ep).map(([t,u])=>`<a class="btn q" lang="ru" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(u)}">${esc(t)}</a>`).join('')}</div>`:'')+L.map(([p,l])=>`<h3>${esc(name(p))}</h3>`+l.map(x=>hitRow(p.id,x)).join('')+(SHOW&&HIT.get(p.id).more>0?`<p class="hint">${HIT.get(p.id).more} weitere. Trag Geburtsjahr oder Vater ein, dann wird die Liste kürzer.</p>`:'')).join('')}
-function hit(d,ok){const x=HIT.get(d.id)?.find(x=>x.id===+d.o);if(!x||!P[d.id])return;const p=structuredClone(P[d.id]);if(ok)p.src=[...(p.src||[]),{id:x.id,t:x.t}];else p.no=[...(p.no||[]),x.id];const sh=$('sheet').open;commit({[d.id]:p});if(sh)person(d.id);else if(ok)toast('Bei '+name(p)+' als Fundstelle gespeichert')}
-const ruD=d=>/^\d/.test(d)?d:(/^vor/i.test(d)?'до ':/^nach/i.test(d)?'после ':'около ')+year(d);
-function letter(){const p=P[$('who').value];if(!p)return toast('Wähle zuerst eine Person.');const n=ruOf(p),me=P[meta.me],rel=me&&kin(p),dad=par(p).map(q=>[ruOf(q).l[0],ruOf(q).f[0]].filter(Boolean).join(' ')).filter(Boolean),RU={Vater:'мой отец',Mutter:'моя мать','Großvater':'мой дедушка','Großmutter':'моя бабушка','Urgroßvater':'мой прадедушка','Urgroßmutter':'моя прабабушка'};
+ $('findOut').innerHTML=(runErr&&ep?`<div class="acts">${olFrom(ep).map(([t,u])=>`<a class="btn q" lang="ru" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(u)}">${esc(t)}</a>`).join('')}</div>`:'')+L.map(([p,l])=>`<h3>${esc(name(p))}</h3>`+l.map(x=>hitRow(p.id,x)).join('')+(SHOW&&HIT.get(p.id).more>0?`<p class="hint">${tr('{0} weitere. Trag Geburtsjahr oder Vater ein, dann wird die Liste kürzer.',HIT.get(p.id).more)}</p>`:'')).join('')}
+function hit(d,ok){const x=HIT.get(d.id)?.find(x=>x.id===+d.o);if(!x||!P[d.id])return;const p=structuredClone(P[d.id]);if(ok)p.src=[...(p.src||[]),{id:x.id,t:x.t}];else p.no=[...(p.no||[]),x.id];const sh=$('sheet').open;commit({[d.id]:p});if(sh)person(d.id);else if(ok)toast(tr('Bei {0} als Fundstelle gespeichert',name(p)))}
+const ruD=d=>/^\d/.test(d)?d:(/^(vor|до)/i.test(d)?'до ':/^(nach|после)/i.test(d)?'после ':'около ')+year(d);
+function letter(){const p=P[$('who').value];if(!p)return toast(tr('Wähle zuerst eine Person.'));const n=ruOf(p),me=P[meta.me],rel=me&&kinDe(p),dad=par(p).map(q=>[ruOf(q).l[0],ruOf(q).f[0]].filter(Boolean).join(' ')).filter(Boolean),RU={Vater:'мой отец',Mutter:'моя мать','Großvater':'мой дедушка','Großmutter':'моя бабушка','Urgroßvater':'мой прадедушка','Urgroßmutter':'моя прабабушка'};
  const t=['Здравствуйте!','','Я составляю родословную своей семьи и прошу найти в фондах вашего архива сведения о моём родственнике или моей родственнице:','',`Фамилия, имя${p.pat?', отчество':''}: ${[n.l.join(' / '),n.f.join(' / '),p.pat&&toRu(p.pat)].filter(Boolean).join(' ')}`,`В латинской записи: ${fullName(p)}${p.maiden?' ('+p.maiden+')':''}`,p.born&&'Дата рождения: '+ruD(p.born),p.bornAt&&'Место рождения: '+p.bornAt,p.died&&'Дата смерти: '+ruD(p.died),p.diedAt&&'Место смерти: '+p.diedAt,dad.length&&'Родители: '+dad.join(', '),RU[rel]&&'Родство: '+RU[rel],'','Меня интересуют записи о рождении, браке и смерти, а также документы о переселении или спецпоселении.','','Пожалуйста, сообщите, есть ли у вас такие документы, какие подтверждения родства нужны, сколько стоит поиск и можно ли получить копии по электронной почте. Я живу в Германии.','','С уважением,',me?name(me):'','[Адрес, телефон]'].filter(x=>x!==false&&x!=null&&x!==0&&x!==undefined).join('\n');
- show(`<div class="top"><div></div><div><h2>Anfrage auf Russisch</h2><p class="hint">Astwerk bittet darin um Einträge zu Geburt, Heirat und Tod, um Akten zur Umsiedlung und um Auskunft zu Kosten und Nachweisen. Prüf die Angaben und ergänze deine Adresse.</p></div>${X}</div><form id="lf" novalidate><label>Brief<textarea id="l_t" rows="14" lang="ru">${esc(t)}</textarea></label></form><div class="acts"><button class="btn" data-a="copyLetter">Kopieren</button></div><p class="hint">Archiv Nordkasachstan in Petropawlowsk: ArhivSQO@sqo.gov.kz. Offiziell nimmt es Anträge über eGov, persönlich oder per Post an. Frag per Mail, ob es bei einer Anfrage aus Deutschland auch so geht. Für andere Gebiete ist das jeweilige Gebietsarchiv zuständig.</p>`);form=null}
+ show(`<div class="top"><div></div><div><h2>${tr('Anfrage auf Russisch')}</h2><p class="hint">${tr('Astwerk bittet darin um Einträge zu Geburt, Heirat und Tod, um Akten zur Umsiedlung und um Auskunft zu Kosten und Nachweisen. Prüf die Angaben und ergänze deine Adresse.')}</p></div><button class="x" data-a="close" aria-label="${tr('Schließen')}">×</button></div><form id="lf" novalidate><label>${tr('Brief')}<textarea id="l_t" rows="14" lang="ru">${esc(t)}</textarea></label></form><div class="acts"><button class="btn" data-a="copyLetter">${tr('Kopieren')}</button></div><p class="hint">${tr('Archiv Nordkasachstan in Petropawlowsk: ArhivSQO@sqo.gov.kz. Offiziell nimmt es Anträge über eGov, persönlich oder per Post an. Frag per Mail, ob es bei einer Anfrage aus Deutschland auch so geht. Für andere Gebiete ist das jeweilige Gebietsarchiv zuständig.')}</p>`);form=null}
 function more(){const a=Object.values(P);let gen=0;const c={};const dep=(p,s=0)=>s>60?0:c[p.id]??=1+Math.max(0,...par(p).map(q=>dep(q,s+1)));a.forEach(p=>gen=Math.max(gen,dep(p)));const y=a.map(p=>year(p.born)).filter(Boolean).sort()[0];
- $('nums').innerHTML=[[a.length,'Personen'],[gen,'Generationen'],[y||'–','frühestes Jahr']].map(([b,t])=>`<div><b>${esc(b)}</b>${t}</div>`).join('');
- if(document.activeElement!==$('tname'))$('tname').value=meta.title;$('meSel').innerHTML=opts(meta.me,'Nicht festgelegt');syncUI()}
+ $('nums').innerHTML=[[a.length,plu(a.length,'person')],[gen,plu(gen,'gen')],[y||'–',tr('frühestes Jahr')]].map(([b,t])=>`<div><b>${esc(b)}</b>${t}</div>`).join('');
+ if(document.activeElement!==$('tname'))$('tname').value=meta.title;$('meSel').innerHTML=opts(meta.me,tr('Nicht festgelegt'));syncUI()}
 
 /* ---------- Personenblatt und Formular ---------- */
-const X='<button class="x" data-a="close" aria-label="Schließen">×</button>';
+
 function show(h,c=''){$('sheetIn').innerHTML=h;const d=$('sheet');d.className=c;if(!d.open)d.showModal();d.scrollTop=0}
-function person(id){const p=P[id];if(!p)return;form=null;const b=year(p.born),d=year(p.died),dead=p.dead||p.died,full=v=>/\d\.\d/.test(v||''),rows=[['Geboren',[full(p.born)?p.born:'',p.bornAt].filter(Boolean).join(' in ')],['Geburtsname',p.maiden],['Gestorben',[full(p.died)?p.died:'',p.diedAt].filter(Boolean).join(' in ')||(dead&&!d?'ja, Datum unbekannt':'')],['Beruf',p.job],['Notizen',p.note]].filter(r=>r[1]);
- const G=(t,l)=>l.map(q=>`<button data-a="open" data-id="${esc(q.id)}">${av(q)}${esc(q.first||name(q))}<small>${g(q,...t)}</small></button>`).join(''),fam=G(['Vater','Mutter','Elternteil'],par(p))+G(['Partner','Partnerin','Partner/in'],mates(p))+G(['Sohn','Tochter','Kind'],kids(p))+G(['Bruder','Schwester','Geschwister'],sibs(p));
+function person(id){const p=P[id];if(!p)return;form=null;const b=year(p.born),d=year(p.died),dead=p.dead||p.died,full=v=>/\d\.\d/.test(v||''),rows=[['Geboren',[full(p.born)?p.born:'',p.bornAt].filter(Boolean).join(lang==='ru'?', ':' in ')],['Geburtsname',p.maiden],['Gestorben',[full(p.died)?p.died:'',p.diedAt].filter(Boolean).join(lang==='ru'?', ':' in ')||(dead&&!d?tr('ja, Datum unbekannt'):'')],['Beruf',p.job],['Notizen',p.note]].filter(r=>r[1]);
+ const G=(t,l)=>l.map(q=>`<button data-a="open" data-id="${esc(q.id)}">${av(q)}${esc(q.first||name(q))}<small>${tr(g(q,...t))}</small></button>`).join(''),fam=G(['Vater','Mutter','Elternteil'],par(p))+G(['Partner','Partnerin','Partner/in'],mates(p))+G(['Sohn','Tochter','Kind'],kids(p))+G(['Bruder','Schwester','Geschwister'],sibs(p));
  const age=b&&(d||!dead)?(d||new Date().getFullYear())-b:0,exact=/^\d+$/.test((p.born||'').trim())||full(p.born);
- show(`<div class="pt"><button class="glass" data-a="close" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button>${src(p.photo)?`<button class="phb" data-a="view" data-id="${esc(id)}" aria-label="Foto groß ansehen">${av(p)}</button>`:av(p)}<button class="glass" data-a="edit" data-id="${esc(id)}" aria-label="Bearbeiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.500 19z"/></svg></button></div>
- <div class="gl pn">${kin(p)?`<p class="k">${esc(kin(p)==='Du'?'Das bist du':kin(p))}</p>`:''}<h2>${esc(fullName(p))}</h2>${b||d?`<div class="ly" style="margin-top:14px">${b||'?'}<span>${age>0&&age<125?(exact?'':'etwa ')+age+' Jahre':''}</span>${dead?d||'?':'heute'}</div><div class="lt"></div>`:''}</div>
- ${strong(p).length?`<section class="gl"><h3>${strong(p).length===1?'1 Treffer':strong(p).length+' Treffer'} im Archiv</h3><p class="hint">Gleicher Name und passendes Jahr, aber noch nicht sicher dieselbe Person. Schau unter „Ansehen“ auf den Geburtsort.</p>${strong(p).map(x=>hitRow(id,x)).join('')}</section>`:''}
- ${rows.length?`<section class="gl"><dl style="margin:0">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></section>`:''}
- ${fam?`<section class="gl"><h3>Familie</h3><div class="fam">${fam}</div></section>`:''}
- <section class="gl"><h3>Hinzufügen</h3><div class="chips">${adds(p)}</div></section>
- ${p.src?.length?`<section class="gl"><h3>Fundstellen</h3><div class="chips">${p.src.map(x=>`<a class="btn q" lang="ru" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(olUrl(String(x.t)))}">${esc(x.t)}</a>`).join('')}</div></section>`:''}
- ${id!==focus||tab!=='tree'?`<div class="acts"><button class="btn" style="flex:1" data-a="center" data-id="${esc(id)}">Im Baum zeigen</button></div>`:''}`,'pp')}
-const adds=p=>[par(p).length<2&&!par(p).some(q=>q.sex==='m')&&['parent','Vater','m'],par(p).length<2&&!par(p).some(q=>q.sex==='w')&&['parent','Mutter','w'],['partner','Partner/in'],['child','Kind'],['sibling','Geschwister']].filter(Boolean).map(([k,t,x])=>`<button data-a="add" data-k="${k}" data-s="${x||''}" data-id="${esc(p.id)}"><b>+ ${t}</b></button>`).join('');
-function plus(){const p=P[focus];if(!p)return edit(null);show(`<div class="top"><div></div><div><h2>Wen möchtest du hinzufügen?</h2><p class="hint">Ausgehend von ${esc(name(p))}. Für andere tippst du zuerst auf die Person im Baum.</p></div>${X}</div><div class="chips" style="margin-top:16px">${adds(p)}<button data-a="first"><b>+ Ohne Verbindung</b></button></div>`)}
+ show(`<div class="pt"><button class="glass" data-a="close" aria-label="${tr('Schließen')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button>${src(p.photo)?`<button class="phb" data-a="view" data-id="${esc(id)}" aria-label="${tr('Foto groß ansehen')}">${av(p)}</button>`:av(p)}<button class="glass" data-a="edit" data-id="${esc(id)}" aria-label="${tr(tr('Bearbeiten'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.500 19z"/></svg></button></div>
+ <div class="gl pn">${kin(p)?`<p class="k">${esc(p.id===meta.me?tr('Das bist du'):kin(p))}</p>`:''}<h2>${esc(fullName(p))}</h2>${b||d?`<div class="ly" style="margin-top:14px">${b||'?'}<span>${age>0&&age<125?(exact?'':tr('etwa')+' ')+age+' '+plu(age,'year'):''}</span>${dead?d||'?':tr('heute')}</div><div class="lt"></div>`:''}</div>
+ ${strong(p).length?`<section class="gl"><h3>${tr('{0} {1} im Archiv',strong(p).length,plu(strong(p).length,'hit'))}</h3><p class="hint">${tr('Gleicher Name und passendes Jahr, aber noch nicht sicher dieselbe Person. Schau unter „Ansehen“ auf den Geburtsort.')}</p>${strong(p).map(x=>hitRow(id,x)).join('')}</section>`:''}
+ ${rows.length?`<section class="gl"><dl style="margin:0">${rows.map(r=>`<dt>${tr(r[0])}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></section>`:''}
+ ${fam?`<section class="gl"><h3>${tr('Familie')}</h3><div class="fam">${fam}</div></section>`:''}
+ <section class="gl"><h3>${tr('Hinzufügen')}</h3><div class="chips">${adds(p)}</div></section>
+ ${p.src?.length?`<section class="gl"><h3>${tr('Fundstellen')}</h3><div class="chips">${p.src.map(x=>`<a class="btn q" lang="ru" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(olUrl(String(x.t)))}">${esc(x.t)}</a>`).join('')}</div></section>`:''}
+ ${id!==focus||tab!=='tree'?`<div class="acts"><button class="btn" style="flex:1" data-a="center" data-id="${esc(id)}">${tr('Im Baum zeigen')}</button></div>`:''}`,'pp')}
+const adds=p=>[par(p).length<2&&!par(p).some(q=>q.sex==='m')&&['parent','Vater','m'],par(p).length<2&&!par(p).some(q=>q.sex==='w')&&['parent','Mutter','w'],['partner','Partner/in'],['child','Kind'],['sibling','Geschwister']].filter(Boolean).map(([k,t,x])=>`<button data-a="add" data-k="${k}" data-s="${x||''}" data-id="${esc(p.id)}"><b>+ ${tr(t)}</b></button>`).join('');
+function plus(){const p=P[focus];if(!p)return edit(null);show(`<div class="top"><div></div><div><h2>${tr('Wen möchtest du hinzufügen?')}</h2><p class="hint">${tr('Ausgehend von {0}. Für andere tippst du zuerst auf die Person im Baum.',esc(name(p)))}</p></div><button class="x" data-a="close" aria-label="${tr('Schließen')}">×</button></div><div class="chips" style="margin-top:16px">${adds(p)}<button data-a="first"><b>+ ${tr('Ohne Verbindung')}</b></button></div>`)}
 const LAB={parent:'Elternteil',partner:'Partner/in',child:'Kind',sibling:'Geschwister'};
 function edit(id,rel){ // rel {k,of}
  const p=id?P[id]:{sex:rel?.s||'',last:rel&&rel.k!=='partner'?P[rel.of].last:''},o=rel&&P[rel.of];form={id,rel,photo:p.photo||'',crop:p.crop};
- if(rel?.k==='sibling'&&!par(o).length){show(`<div class="top"><div></div><div><h2>Erst ein Elternteil</h2><p>Geschwister hängen im Baum an gemeinsamen Eltern. Trag zuerst Vater oder Mutter von ${esc(name(o))} ein, auch ohne Namen geht das.</p></div>${X}</div><div class="acts"><button class="btn" data-a="add" data-k="parent" data-id="${esc(o.id)}">Elternteil eintragen</button></div>`);return}
- const F=(k,l,ph='',c='')=>`<label class="${c}">${l}<input id="f_${k}" value="${esc(p[k])}" placeholder="${ph}" autocomplete="off" maxlength="120"></label>`;
+ if(rel?.k==='sibling'&&!par(o).length){show(`<div class="top"><div></div><div><h2>${tr('Erst ein Elternteil')}</h2><p>${tr('Geschwister hängen im Baum an gemeinsamen Eltern. Trag zuerst Vater oder Mutter von {0} ein, auch ohne Namen geht das.',esc(name(o)))}</p></div><button class="x" data-a="close" aria-label="${tr('Schließen')}">×</button></div><div class="acts"><button class="btn" data-a="add" data-k="parent" data-id="${esc(o.id)}">${tr('Elternteil eintragen')}</button></div>`);return}
+ const F=(k,l,ph='',c='')=>`<label class="${c}">${tr(l)}<input id="f_${k}" value="${esc(p[k])}" placeholder="${ph}" autocomplete="off" maxlength="120"></label>`;
  const others=rel?sorted().filter(q=>q.id!==o.id):[],lone=rel?.k==='partner'?kids(o).filter(c=>par(c).length===1):[],pm=rel?.k==='child'?mates(o):[];
- show(`<div class="top"><button type="button" data-a="pick" aria-label="Foto wählen" id="pv" class="phb">${av(p)}</button><div><h2>${rel?(rel.s==='m'?'Vater':rel.s==='w'?'Mutter':LAB[rel.k])+' hinzufügen':id?'Bearbeiten':'Neue Person'}</h2><p class="hint">${rel?'für '+esc(name(o)):canPhoto()?'Auf den Kreis tippen für ein Foto':''}</p></div>${X}</div>
- <div class="acts" id="pha"${src(p.photo)&&canPhoto()?'':' hidden'}><button type="button" class="btn q" data-a="cropGo">Zoom und Ausschnitt</button><button type="button" class="btn q" data-a="pick">Anderes Foto</button><button type="button" class="btn q" data-a="noPhoto">Entfernen</button></div>
+ show(`<div class="top"><button type="button" data-a="pick" aria-label="${tr('Foto wählen')}" id="pv" class="phb">${av(p)}</button><div><h2>${rel?tr('{0} hinzufügen',tr(rel.s==='m'?'Vater':rel.s==='w'?'Mutter':LAB[rel.k])):id?tr('Bearbeiten'):tr('Neue Person')}</h2><p class="hint">${rel?tr('für {0}',esc(name(o))):canPhoto()?tr('Auf den Kreis tippen für ein Foto'):''}</p></div><button class="x" data-a="close" aria-label="${tr('Schließen')}">×</button></div>
+ <div class="acts" id="pha"${src(p.photo)&&canPhoto()?'':' hidden'}><button type="button" class="btn q" data-a="cropGo">${tr('Zoom und Ausschnitt')}</button><button type="button" class="btn q" data-a="pick">${tr('Anderes Foto')}</button><button type="button" class="btn q" data-a="noPhoto">${tr('Entfernen')}</button></div>
  <form id="pf" novalidate>
- ${others.length?`<label>Schon im Baum? Dann hier auswählen<select id="f_ex">${opts('','Nein, neue Person')}</select></label>`:''}
+ ${others.length?`<label>${tr('Schon im Baum? Dann hier auswählen')}<select id="f_ex">${opts('',tr('Nein, neue Person'))}</select></label>`:''}
  <div id="fresh" style="display:contents">${F('first','Vorname','','h')}${F('last','Nachname','','h')}
- <div style="grid-column:1/-1;flex:1 0 100%"><label>Vatersname (отчество)<input id="f_pat" value="${esc(p.pat)}" placeholder="falls vorhanden, z. B. Петрович" autocomplete="off" maxlength="120"></label><div class="chips" id="patS" style="margin-top:8px" hidden></div></div>
- <label class="h">Geschlecht<select id="f_sex">${[['','Keine Angabe'],['w','Weiblich'],['m','Männlich'],['x','Divers']].map(([v,t])=>`<option value="${v}"${(p.sex||'')===v?' selected':''}>${t}</option>`).join('')}</select></label>${F('maiden','Geburtsname','','h')}
- ${F('born','Geboren am','14.03.1952','h')}${F('bornAt','Geburtsort','','h')}<div class="sug" id="g_bornAt" aria-label="Ortsvorschläge"></div>
- <label class="c"><input type="checkbox" id="f_dead"${p.dead||p.died?' checked':''}>Verstorben</label>
- <div id="dd" style="display:${p.dead||p.died?'contents':'none'}">${F('died','Gestorben am','','h')}${F('diedAt','Sterbeort','','h')}<div class="sug" id="g_diedAt" aria-label="Ortsvorschläge"></div></div>
- ${F('job','Beruf')}<label>Notizen und Geschichten<textarea id="f_note" rows="3" maxlength="6000">${esc(p.note)}</textarea></label></div>
- ${pm.length?`<label>Anderer Elternteil<select id="f_other">${pm.map(m=>`<option value="${esc(m.id)}">${esc(name(m))}</option>`).join('')}<option value="">Unbekannt oder jemand anderes</option></select></label>`:''}
- ${lone.length?`<label class="c"><input type="checkbox" id="f_kids" checked>Auch Elternteil von ${esc(lone.map(c=>c.first||name(c)).join(', '))}</label>`:''}
- ${!id&&!rel&&!P[meta.me]?'<label class="c"><input type="checkbox" id="f_me" checked>Das bin ich</label>':''}
- ${id&&(par(p).length||(p.partners||[]).length||Object.values(P).some(q=>(q.partners||[]).includes(id)))?`<div><label>Verbindung lösen</label><div class="chips">${[...par(p).map(q=>[q,'Elternteil']),...mates(p).filter(q=>(p.partners||[]).includes(q.id)||(q.partners||[]).includes(id)).map(q=>[q,'Partner'])].map(([q,t])=>`<button type="button" data-a="unlink" data-id="${esc(id)}" data-o="${esc(q.id)}">${esc(name(q))} ×<small>${t}</small></button>`).join('')}</div></div>`:''}
+ <div style="grid-column:1/-1;flex:1 0 100%"><label>${tr('Vatersname (отчество)')}<input id="f_pat" value="${esc(p.pat)}" placeholder="${tr('falls vorhanden, z. B. Петрович')}" autocomplete="off" maxlength="120"></label><div class="chips" id="patS" style="margin-top:8px" hidden></div></div>
+ <label class="h">${tr('Geschlecht')}<select id="f_sex">${[['','Keine Angabe'],['w','Weiblich'],['m','Männlich'],['x','Divers']].map(([v,t])=>`<option value="${v}"${(p.sex||'')===v?' selected':''}>${tr(t)}</option>`).join('')}</select></label>${F('maiden','Geburtsname','','h')}
+ ${F('born','Geboren am','14.03.1952','h')}${F('bornAt','Geburtsort','','h')}<div class="sug" id="g_bornAt" aria-label="${tr('Ortsvorschläge')}"></div>
+ <label class="c"><input type="checkbox" id="f_dead"${p.dead||p.died?' checked':''}>${tr('Verstorben')}</label>
+ <div id="dd" style="display:${p.dead||p.died?'contents':'none'}">${F('died','Gestorben am','','h')}${F('diedAt','Sterbeort','','h')}<div class="sug" id="g_diedAt" aria-label="${tr('Ortsvorschläge')}"></div></div>
+ ${F('job','Beruf')}<label>${tr('Notizen und Geschichten')}<textarea id="f_note" rows="3" maxlength="6000">${esc(p.note)}</textarea></label></div>
+ ${pm.length?`<label>${tr('Anderer Elternteil')}<select id="f_other">${pm.map(m=>`<option value="${esc(m.id)}">${esc(name(m))}</option>`).join('')}<option value="">${tr('Unbekannt oder jemand anderes')}</option></select></label>`:''}
+ ${lone.length?`<label class="c"><input type="checkbox" id="f_kids" checked>${tr('Auch Elternteil von {0}',esc(lone.map(c=>c.first||name(c)).join(', ')))}</label>`:''}
+ ${!id&&!rel&&!P[meta.me]?`<label class="c"><input type="checkbox" id="f_me" checked>${tr('Das bin ich')}</label>`:''}
+ ${id&&(par(p).length||(p.partners||[]).length||Object.values(P).some(q=>(q.partners||[]).includes(id)))?`<div><label>${tr('Verbindung lösen')}</label><div class="chips">${[...par(p).map(q=>[q,'Elternteil']),...mates(p).filter(q=>(p.partners||[]).includes(q.id)||(q.partners||[]).includes(id)).map(q=>[q,'Partner/in'])].map(([q,t])=>`<button type="button" data-a="unlink" data-id="${esc(id)}" data-o="${esc(q.id)}">${esc(name(q))} ×<small>${tr(t)}</small></button>`).join('')}</div></div>`:''}
  <p class="err" id="ferr" role="alert" hidden></p>
- <button class="btn" id="fsave">Speichern</button>${id?`<button type="button" class="btn q bad" data-a="del" data-id="${esc(id)}">Person löschen</button>`:''}
- </form><input id="pic" type="file" accept="image/*" hidden aria-label="Foto">`);
+ <button class="btn" id="fsave">${tr(tr('Speichern'))}</button>${id?`<button type="button" class="btn q bad" data-a="del" data-id="${esc(id)}">${tr('Person löschen')}</button>`:''}
+ </form><input id="pic" type="file" accept="image/*" hidden aria-label="${tr('Foto')}">`);
  for(const v of['input','change'])$('pf').addEventListener(v,patSug);patSug()}
 /* Vatersname aus dem Vornamen des Vaters: Пётр wird zu Петрович oder Петровна. Vorschlag nur, wenn der Baum russische Namen enthält. */
 const PAT={илья:'Ильич,Ильинична',никита:'Никитич,Никитична',лука:'Лукич,Лукинична',фома:'Фомич,Фоминична',кузьма:'Кузьмич,Кузьминична',савва:'Саввич,Саввична',павел:'Павлович,Павловна',лев:'Львович,Львовна',пётр:'Петрович,Петровна',петр:'Петрович,Петровна',яков:'Яковлевич,Яковлевна'};
@@ -525,24 +879,24 @@ const toDe=t=>t.replace(/ье/g,'ъje').replace(/[а-яё]/gi,c=>{const x=DE[c.t
 function patDad(){if(!form)return;const{id,rel}=form,o=rel&&P[rel.of],a=id?par(P[id]):rel?.k==='sibling'?par(o):rel?.k==='child'?[o,P[$('f_other')?.value]].filter(Boolean):[];return a.find(q=>q.sex==='m')}
 function patSug(){const e=$('patS'),i=$('f_pat');if(!e||!i)return;const d=patDad(),x=$('f_sex').value,cy=t=>/[а-яё]/i.test(t||'');let l=[];
  if(d&&!i.value.trim()&&(x==='m'||x==='w')&&(d.pat||Object.values(P).some(q=>cy(q.first+q.last)))){const own=$('f_first').value||$('f_last').value||d.first;l=[...new Set(firstRu(d.first).map(f=>patOf(f,x==='w')).filter(Boolean).map(t=>cy(own)?t:toDe(t)))].slice(0,3)}
- e.hidden=!l.length;e.innerHTML=l.map(t=>`<button type="button" data-a="patOk" data-v="${esc(t)}">${esc(t)}<small>nach Vater ${esc(d.first)}</small></button>`).join('')}
+ e.hidden=!l.length;e.innerHTML=l.map(t=>`<button type="button" data-a="patOk" data-v="${esc(t)}">${esc(t)}<small>${tr('nach Vater {0}',esc(d.first))}</small></button>`).join('')}
 /* Ortssuche: erst Orte aus dem eigenen Baum, dann Open-Meteo/GeoNames. Verschickt wird nur der getippte Ort. */
 const ORT={f_bornAt:'g_bornAt',f_diedAt:'g_diedAt'},found=new Map();let ot;
-function own(q){const c=new Map();for(const p of Object.values(P))for(const o of[p.bornAt,p.diedAt])if(o&&o.toLowerCase().includes(q)&&o.toLowerCase()!==q)c.set(o,(c.get(o)||0)+1);return[...c].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([v])=>({v,t:v,s:'schon in deinem Baum'}))}
+function own(q){const c=new Map();for(const p of Object.values(P))for(const o of[p.bornAt,p.diedAt])if(o&&o.toLowerCase().includes(q)&&o.toLowerCase()!==q)c.set(o,(c.get(o)||0)+1);return[...c].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([v])=>({v,t:v,s:tr('schon in deinem Baum')}))}
 const CY={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'yo',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
 const DE={...CY,в:'w',ё:'jo',ж:'sch',з:'s',й:'j',х:'ch',ц:'z',ч:'tsch',ш:'sch',щ:'schtsch',ю:'ju',я:'ja'};
 /* Russische Orte stehen bei GeoNames in englischer Umschrift: Корнеевка, Kornejewka und Korneevka werden zu korneyevka */
 const latin=q=>q.replace(/[а-яё]/g,c=>CY[c]).replace(/tsch/g,'\u0001').replace(/sch/g,'sh').replace(/ch/g,/[а-яё]/.test(q)?'ch':'kh').replace(/\u0001/g,'ch').replace(/w/g,'v').replace(/j/g,'y').replace(/ee/g,'eye');
 async function places(name,language){const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name,count:100,language,format:'json'}));if(!r.ok)throw new Error('Orte '+r.status);return((await r.json()).results||[]).filter(o=>/^PPL/.test(o.feature_code||'PPL'))}
 async function lookup(q){if(found.has(q))return found.get(q);let[n,...w]=q.split(',').map(x=>x.trim());w=w.join(' ').split(/\s+/).filter(Boolean);
- const get=async n=>{let l=[];if(/[а-яё]/.test(n)){const[r,d]=await Promise.all([places(n,'ru'),places(n,'de')]),D=new Map(d.map(o=>[o.id,o]));l=r.map(o=>D.has(o.id)?{...D.get(o.id),name:o.name,alt:o.country}:o)}else l=await places(n,'de');if(!l.length&&latin(n)!==n)l=await places(latin(n),'de');return l};
+ const get=async n=>{let l=[];if(lang==='ru'){const both=async n=>{const[r,d]=await Promise.all([places(n,'ru'),places(n,'de')]),D=new Map(d.map(o=>[o.id,o])),R=new Set(r.map(o=>o.id));return[...r.map(o=>({...o,alt:D.get(o.id)?.country||''})),...d.filter(o=>!R.has(o.id))]};l=await both(n);if(!l.length&&latin(n)!==n)l=await both(latin(n));return l}if(/[а-яё]/.test(n)){const[r,d]=await Promise.all([places(n,'ru'),places(n,'de')]),D=new Map(d.map(o=>[o.id,o]));l=r.map(o=>D.has(o.id)?{...D.get(o.id),name:o.name,alt:o.country}:o)}else l=await places(n,'de');if(!l.length&&latin(n)!==n)l=await places(latin(n),'de');return l};
  let l=await get(n);if(!l.length&&!w.length&&n.includes(' ')){const p=n.split(/\s+/);if(p[0].length>2){w=p.slice(1);l=await get(p[0])}}
- l=l.map(o=>{const s=[...new Set([o.admin3,o.admin2,o.admin1,o.country].filter(x=>x&&x!==o.name))];return{v:[o.name,o.admin1!==o.name&&o.admin1,o.country_code!=='DE'&&o.country].filter(Boolean).join(', '),t:o.name,s:s.join(', '),h:[...s,o.alt].join(' ').toLowerCase()}}).filter(o=>w.every(x=>o.h.includes(x))).filter((o,i,a)=>a.findIndex(x=>x.v===o.v&&x.s===o.s)===i);
+ l=l.map(o=>{const s=[...new Set([o.admin3,o.admin2,o.admin1,o.country].filter(x=>x&&x!==o.name))];return{v:[o.name,o.admin1!==o.name&&o.admin1,(lang==='ru'||o.country_code!=='DE')&&o.country].filter(Boolean).join(', '),t:o.name,s:s.join(', '),h:[...s,o.alt].join(' ').toLowerCase()}}).filter(o=>w.every(x=>o.h.includes(x))).filter((o,i,a)=>a.findIndex(x=>x.v===o.v&&x.s===o.s)===i);
  found.set(q,l);return l}
 function suggest(i){const e=$(i),box=$(ORT[i]),q=e.value.trim().toLowerCase();clearTimeout(ot);
  const put=(l,n='')=>{box.innerHTML=(n?`<p>${n}</p>`:'')+l.map(o=>`<button type="button" data-a="ort" data-id="${i}" data-v="${esc(o.v)}">${esc(o.t)}<small>${esc(o.s)}</small></button>`).join('');box.scrollTop=0};
  const mine=q?own(q):[];put(mine);if(q.split(',')[0].trim().length<3)return;
- ot=setTimeout(async()=>{let l=[],n='';try{l=await lookup(q);n=l.length>5?`${l.length} Orte gefunden. Zum Eingrenzen Land oder Region nach einem Komma dazuschreiben.`:l.length?'':'Kein Ort gefunden. Du kannst ihn trotzdem so eintragen.'}catch(x){console.warn(x)}
+ ot=setTimeout(async()=>{let l=[],n='';try{l=await lookup(q);n=l.length>5?tr('{0} Orte gefunden. Zum Eingrenzen Land oder Region nach einem Komma dazuschreiben.',l.length):l.length?'':tr('Kein Ort gefunden. Du kannst ihn trotzdem so eintragen.')}catch(x){console.warn(x)}
   if($(i)===e&&e.value.trim().toLowerCase()===q&&document.activeElement===e)put([...mine,...l.filter(o=>!mine.some(m=>m.v===o.v))],n)},300)}
 const canPhoto=()=>local||demo||!!assets;
 const ferr=m=>{const e=$('ferr');if(e){e.textContent=m;e.hidden=false;e.scrollIntoView({block:'nearest'})}};
@@ -553,11 +907,11 @@ function submit(){
   p=id?get(id):{id:uid(),parents:[],partners:[]};ch[p.id]=p;
   for(const k of['first','pat','last','sex','maiden','born','bornAt','died','diedAt','job','note'])p[k]=v(k);if(!p.pat)delete p.pat;
   p.dead=$('f_dead').checked;if(!p.dead)p.died=p.diedAt='';p.photo=form.photo||'';if(p.photo&&form.crop)p.crop=form.crop;else delete p.crop;
-  if(!p.first&&!p.last&&!rel)return ferr('Trag mindestens einen Vor- oder Nachnamen ein.');
-  for(const k of['born','died'])if(p[k]&&!/\d{4}/.test(p[k])&&!dm(p[k]+'.'))return ferr('Schreib das Datum so: 14.03.1952, 03.1952, 1952 oder um 1890.');
-  if(year(p.born)&&year(p.died)&&year(p.died)<year(p.born))return ferr('Das Sterbejahr liegt vor dem Geburtsjahr.')}
- const addP=(c,a)=>{c.parents=(c.parents||[]).filter(i=>P[i]||ch[i]);if(c.parents.includes(a))return true;if(c.parents.length>1){ferr(`${name(c)} hat schon zwei Eltern.`);return false}
-  if(P[a]&&ups(P[a]).has(c.id)){ferr('Das geht nicht: Jemand wäre sein eigener Vorfahre.');return false}c.parents.push(a);return true};
+  if(!p.first&&!p.last&&!rel)return ferr(tr('Trag mindestens einen Vor- oder Nachnamen ein.'));
+  for(const k of['born','died'])if(p[k]&&!/\d{4}/.test(p[k])&&!dm(p[k]+'.'))return ferr(tr('Schreib das Datum so: 14.03.1952, 03.1952, 1952 oder um 1890.'));
+  if(year(p.born)&&year(p.died)&&year(p.died)<year(p.born))return ferr(tr('Das Sterbejahr liegt vor dem Geburtsjahr.'))}
+ const addP=(c,a)=>{c.parents=(c.parents||[]).filter(i=>P[i]||ch[i]);if(c.parents.includes(a))return true;if(c.parents.length>1){ferr(tr('{0} hat schon zwei Eltern.',name(c)));return false}
+  if(P[a]&&ups(P[a]).has(c.id)){ferr(tr('Das geht nicht: Jemand wäre sein eigener Vorfahre.'));return false}c.parents.push(a);return true};
  const pair=(a,b)=>{a.partners=[...new Set([...(a.partners||[]),b.id])]};
  if(rel){const o=get(rel.of);
   if(rel.k==='parent'){if(!addP(o,p.id))return;const q=o.parents.find(i=>i!==p.id);if(q&&P[q])pair(p,P[q])}
@@ -565,14 +919,14 @@ function submit(){
   if(rel.k==='child'){if(!addP(p,o.id))return;const q=v('other');if(q&&q!==p.id&&p.parents.length<2&&!addP(p,q))return}
   if(rel.k==='sibling')for(const q of par(o))if(!addP(p,q.id))return}
  const me=$('f_me')?.checked;commitForm(ch,p,me)}
-function commitForm(ch,p,me){form=null;$('sheet').close();if(me){meta.me=p.id;if(!meta.title&&p.last)meta.title='Familie '+p.last;saveMeta()}if(!P[focus])focus=p.id;commit(ch);
- toast(name(p)+' gespeichert')}
+function commitForm(ch,p,me){form=null;$('sheet').close();if(me){meta.me=p.id;if(!meta.title&&p.last)meta.title=famTitle(p.last);saveMeta()}if(!P[focus])focus=p.id;commit(ch);
+ toast(tr('{0} gespeichert',name(p)))}
 async function shrink(file){const u=URL.createObjectURL(file);try{const i=await img(u),w=i.naturalWidth,h=i.naturalHeight,k=Math.min(1,1200/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c}finally{URL.revokeObjectURL(u)}}
 function showPhoto(){if(!form)return;$('pv').innerHTML=av({id:form.id,photo:form.photo,crop:form.crop,first:$('f_first').value,last:$('f_last').value,sex:$('f_sex').value});$('pha').hidden=!form.photo}
-async function photo(file){if(!file||!form)return;const f=form,b=$('fsave');b.disabled=true;b.textContent='Foto wird vorbereitet …';let ok=false;
+async function photo(file){if(!file||!form)return;const f=form,b=$('fsave');b.disabled=true;b.textContent=tr('Foto wird vorbereitet …');let ok=false;
  try{const c=await shrink(file);let u;if(local||demo)u=c.toDataURL('image/jpeg',.82);else{const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));u=(await assets.upload(bl)).id}
-  const m=Math.min(c.width,c.height);f.photo=u;f.crop=[.5,c.height>c.width?Math.max(m/2,c.height*.42)/c.height:.5,1];ok=form===f;if(ok)showPhoto()}catch(e){console.warn(e);ferr('Das Foto ließ sich nicht laden. Versuch ein JPG oder PNG.')}
- if($('fsave')){$('fsave').disabled=false;$('fsave').textContent='Speichern'}if(ok)cropOpen()}
+  const m=Math.min(c.width,c.height);f.photo=u;f.crop=[.5,c.height>c.width?Math.max(m/2,c.height*.42)/c.height:.5,1];ok=form===f;if(ok)showPhoto()}catch(e){console.warn(e);ferr(tr('Das Foto ließ sich nicht laden. Versuch ein JPG oder PNG.'))}
+ if($('fsave')){$('fsave').disabled=false;$('fsave').textContent=tr('Speichern')}if(ok)cropOpen()}
 
 /* Ziehen, Zwei-Finger-Zoom und Mausrad für Ausschnitt und Großansicht */
 function gest(el,pan,zm){const pt=new Map(),at=e=>{const r=el.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
@@ -585,22 +939,22 @@ let C=null; // {w,h,z,x,y}: Bildgröße, Zoom, Mitte in Bildpunkten
 const ck=()=>$('cs').clientWidth/Math.min(C.w,C.h)*C.z;
 function cropDraw(){const m=Math.min(C.w,C.h)/C.z/2,q=(v,w)=>lim(v,Math.min(m,w-m),Math.max(m,w-m));C.x=q(C.x,C.w);C.y=q(C.y,C.h);const k=ck(),S=$('cs').clientWidth;$('ci').style.transform=`translate(${S/2-C.x*k}px,${S/2-C.y*k}px) scale(${k})`;$('cz').value=Math.log(C.z)}
 function cropZoom(f,x,y){const S=$('cs').clientWidth,a=ck(),X=C.x+(x-S/2)/a,Y=C.y+(y-S/2)/a;C.z=lim(C.z*f,C.lo,6);const b=ck();C.x=X-(x-S/2)/b;C.y=Y-(y-S/2)/b;cropDraw()}
-async function cropOpen(){const u=src(form?.photo);if(!u)return;try{const i=await img(u),c=cropOf(form?.crop);$('ci').src=u;const lo=Math.floor(Math.min(i.naturalWidth,i.naturalHeight)/Math.hypot(i.naturalWidth,i.naturalHeight)*100)/100;$('cz').min=Math.log(lo);$('cs').style.backgroundImage=`url(${blur(i).toDataURL('image/jpeg',.8)})`;C={w:i.naturalWidth,h:i.naturalHeight,lo,z:lim(1/c[2],lo,6),x:c[0]*i.naturalWidth,y:c[1]*i.naturalHeight};if(!$('crop').open)$('crop').showModal();cropDraw()}catch(e){ferr('Das Foto lässt sich gerade nicht laden.')}}
+async function cropOpen(){const u=src(form?.photo);if(!u)return;try{const i=await img(u),c=cropOf(form?.crop);$('ci').src=u;const lo=Math.floor(Math.min(i.naturalWidth,i.naturalHeight)/Math.hypot(i.naturalWidth,i.naturalHeight)*100)/100;$('cz').min=Math.log(lo);$('cs').style.backgroundImage=`url(${blur(i).toDataURL('image/jpeg',.8)})`;C={w:i.naturalWidth,h:i.naturalHeight,lo,z:lim(1/c[2],lo,6),x:c[0]*i.naturalWidth,y:c[1]*i.naturalHeight};if(!$('crop').open)$('crop').showModal();cropDraw()}catch(e){ferr(tr('Das Foto lässt sich gerade nicht laden.'))}}
 gest($('cs'),(x,y)=>{if(!C)return;const k=ck();C.x-=x/k;C.y-=y/k;cropDraw()},(f,x,y)=>C&&cropZoom(f,x,y));
 $('cz').addEventListener('input',e=>{const S=$('cs').clientWidth/2;if(C)cropZoom(Math.exp(e.target.value)/C.z,S,S)});
 let V=null; // Großansicht: {w,h,f,k,x,y}
 function viewDraw(){const e=$('vw'),W=e.clientWidth,H=e.clientHeight,w=V.w*V.k,h=V.h*V.k;V.x=w<=W?(W-w)/2:lim(V.x,W-w,0);V.y=h<=H?(H-h)/2:lim(V.y,H-h,0);$('vi').style.transform=`translate(${V.x}px,${V.y}px) scale(${V.k})`}
 function viewZoom(f,x=$('vw').clientWidth/2,y=$('vw').clientHeight/2){const k=lim(V.k*f,V.f,V.f*8),r=k/V.k;V.x=x-(x-V.x)*r;V.y=y-(y-V.y)*r;V.k=k;viewDraw()}
 function viewFit(){const e=$('vw');V.f=V.k=Math.min(e.clientWidth/V.w,e.clientHeight/V.h);viewDraw()}
-async function viewOpen(id){const p=P[id],u=src(p?.photo);if(!u)return;try{const i=await img(u);$('vi').src=u;$('vn').textContent=name(p);V={w:i.naturalWidth,h:i.naturalHeight,x:0,y:0};$('view').showModal();viewFit()}catch{toast('Das Foto lässt sich gerade nicht laden.')}}
+async function viewOpen(id){const p=P[id],u=src(p?.photo);if(!u)return;try{const i=await img(u);$('vi').src=u;$('vn').textContent=name(p);V={w:i.naturalWidth,h:i.naturalHeight,x:0,y:0};$('view').showModal();viewFit()}catch{toast(tr('Das Foto lässt sich gerade nicht laden.'))}}
 gest($('vw'),(x,y)=>{if(V){V.x+=x;V.y+=y;viewDraw()}},(f,x,y)=>V&&viewZoom(f,x,y));
 {let t=0,q=[0,0];$('vw').addEventListener('click',e=>{const n=Date.now();if(V&&n-t<320&&Math.hypot(e.clientX-q[0],e.clientY-q[1])<30){V.k>V.f*1.1?viewFit():viewZoom(2.5,e.clientX,e.clientY);t=0}else{t=n;q=[e.clientX,e.clientY]}})}
 addEventListener('resize',()=>{if($('view').open)viewFit();if($('crop').open)cropDraw()});
 
 /* ---------- Austausch ---------- */
 const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
-const toG=s=>{s=(s||'').trim();const a=/^(um|ca\.?|etwa)\s*/i.test(s)?'ABT ':/^vor /i.test(s)?'BEF ':/^nach /i.test(s)?'AFT ':'';let m;if(m=/(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(s))return a+`${+m[1]} ${MON[m[2]-1]||'JAN'} ${m[3]}`;if(m=/(\d{1,2})\.(\d{4})/.exec(s))return a+`${MON[m[1]-1]||''} ${m[2]}`.trim();return year(s)?a+year(s):''};
-const fromG=s=>{s=(s||'').trim().toUpperCase();const a=/^(ABT|EST|CAL)/.test(s)?'um ':/^BEF/.test(s)?'vor ':/^AFT/.test(s)?'nach ':'';const m=/(?:(\d{1,2}) )?(?:(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC) )?(\d{4})/.exec(s);if(!m)return'';const q=n=>String(n).padStart(2,'0');return a+(m[2]?(m[1]?q(m[1])+'.':'')+q(MON.indexOf(m[2])+1)+'.':'')+m[3]};
+const toG=s=>{s=(s||'').trim();const a=/^(um|ca\.?|etwa|ок|прим)/i.test(s)?'ABT ':/^(vor|до) /i.test(s)?'BEF ':/^(nach|после) /i.test(s)?'AFT ':'';let m;if(m=/(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(s))return a+`${+m[1]} ${MON[m[2]-1]||'JAN'} ${m[3]}`;if(m=/(\d{1,2})\.(\d{4})/.exec(s))return a+`${MON[m[1]-1]||''} ${m[2]}`.trim();return year(s)?a+year(s):''};
+const fromG=s=>{s=(s||'').trim().toUpperCase();const a=/^(ABT|EST|CAL)/.test(s)?tr('um')+' ':/^BEF/.test(s)?tr('vor')+' ':/^AFT/.test(s)?tr('nach')+' ':'';const m=/(?:(\d{1,2}) )?(?:(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC) )?(\d{4})/.exec(s);if(!m)return'';const q=n=>String(n).padStart(2,'0');return a+(m[2]?(m[1]?q(m[1])+'.':'')+q(MON.indexOf(m[2])+1)+'.':'')+m[3]};
 function toGed(){const o=['0 HEAD','1 SOUR ASTWERK','1 GEDC','2 VERS 5.5.1','2 FORM LINEAGE-LINKED','1 CHAR UTF-8'],F=new Map(),l=s=>String(s).replace(/[\r\n]+/g,' ').replace(/@/g,'@@');
  const fam=ids=>{const k=[...ids].sort().join('|');if(!F.has(k))F.set(k,{ids:[...ids],ch:[],n:F.size+1});return F.get(k)};
  const A=Object.values(P),num={};A.forEach((p,i)=>num[p.id]='@I'+(i+1)+'@');
@@ -619,18 +973,18 @@ function fromGed(t){const I={},F={};let r=null,s='';for(const raw of t.replace(/
  for(const p of Object.values(I)){const m=!p.pat&&/^(\S+)\s+([А-ЯЁ][а-яё]+(?:ович|евич|ич|овна|евна|ична))$/.exec(p.first);if(m){p.first=m[1];p.pat=m[2]}}
  for(const f of Object.values(F)){const h=f.h.map(i=>I[i]).filter(Boolean);if(h[1])h[0].partners.push(h[1].id);for(const c of f.c)if(I[c])for(const a of h)if(I[c].parents.length<2&&!I[c].parents.includes(a.id))I[c].parents.push(a.id)}
  return Object.fromEntries(Object.values(I).map(p=>[p.id,p]))}
-async function save(fn,data){try{if(downloads)await downloads.save({filename:fn,data});else if(!window.claude?.use){const f=new File([data],fn,{type:fn.endsWith('.json')?'application/json':'text/plain'});if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=fn;a.click()}else toast('Speichern geht in dieser Ansicht nicht. Öffne die Seite im Browser.')}catch(e){if(e?.name!=='AbortError'&&!/declin|cancel|denied/i.test(e?.code||''))toast('Die Datei wurde nicht gespeichert.')}}
+async function save(fn,data){try{if(downloads)await downloads.save({filename:fn,data});else if(!window.claude?.use){const f=new File([data],fn,{type:fn.endsWith('.json')?'application/json':'text/plain'});if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=fn;a.click()}else toast(tr('Speichern geht in dieser Ansicht nicht. Öffne die Seite im Browser.'))}catch(e){if(e?.name!=='AbortError'&&!/declin|cancel|denied/i.test(e?.code||''))toast(tr('Die Datei wurde nicht gespeichert.'))}}
 async function backup(){const out=structuredClone(P);for(const p of Object.values(out)){const u=src(p.photo);if(u.startsWith('/_blob/'))try{const b=await(await fetch(u)).blob();p.photo=await new Promise((r,j)=>{const f=new FileReader;f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(b)})}catch{}}
  await save('Astwerk-Sicherung.json',JSON.stringify({app:'astwerk',v:1,meta,people:out}))}
 const clean=o=>{const n={};for(const[i,p]of Object.entries(o||{}))if(/^[\w-]+$/.test(i)&&i!=='__proto__'&&p&&typeof p==='object')n[i]={...p,id:i,parents:(Array.isArray(p.parents)?p.parents:[]).map(String).slice(0,2),partners:(Array.isArray(p.partners)?p.partners:[]).map(String),...(p.crop?{crop:cropOf(p.crop)}:{}),...(Array.isArray(p.src)?{src:p.src.filter(x=>x&&x.t).map(x=>({id:+x.id||0,t:String(x.t)}))}:{}),...(Array.isArray(p.no)?{no:p.no.map(Number)}:{}),...(p.ru?{ru:{l:String(p.ru.l||''),f:String(p.ru.f||'')}}:{})};return n};
 async function read(file){if(!file)return;try{const t=await file.text();let n,m=null;
   if(t.trim()[0]==='{'){const j=JSON.parse(t);if(j.app!=='astwerk')throw 0;m=j.meta;n=clean(j.people)}else n=fromGed(t);
-  const c=Object.keys(n).length;if(!c)throw 0;if(demo)endDemo();toast(c+' Personen werden eingelesen …');
+  const c=Object.keys(n).length;if(!c)throw 0;if(demo)endDemo();toast(tr('{0} Personen werden eingelesen …',c));
   if(local)for(const p of Object.values(n))if(src(p.photo).length>900000)try{p.photo=(await shrink(await(await fetch(p.photo)).blob())).toDataURL('image/jpeg',.8)}catch{}
   if(!local)for(const p of Object.values(n))if(/^data:image\/(jpeg|png|webp);base64,/.test(p.photo||'')){try{const b=Uint8Array.from(atob(p.photo.split(',')[1]),x=>x.charCodeAt(0));p.photo=(await assets.upload(new Blob([b],{type:/^data:([^;]+)/.exec(p.photo)[1]}))).id}catch{p.photo=P[p.id]?.photo||''}}
   if(m&&!P[meta.me]){meta={title:String(m.title||''),me:String(m.me||'')};saveMeta()}
-  if(!P[focus])focus=meta.me&&n[meta.me]?meta.me:Object.keys(n)[0];tab='tree';drawn='';commit(n,c+' Personen eingelesen')}
- catch(e){console.warn(e);toast('Diese Datei kann Astwerk nicht lesen. Es muss eine GEDCOM-Datei oder eine Astwerk-Sicherung sein.')}}
+  if(!P[focus])focus=meta.me&&n[meta.me]?meta.me:Object.keys(n)[0];tab='tree';drawn='';commit(n,tr('{0} Personen eingelesen',c))}
+ catch(e){console.warn(e);toast(tr('Diese Datei kann Astwerk nicht lesen. Es muss eine GEDCOM-Datei oder eine Astwerk-Sicherung sein.'))}}
 
 /* ---------- Backup und Sync über ein eigenes privates GitHub-Repo ----------
    stammbaum.json: {app,v,meta,people,deleted}, Fotos einzeln unter fotos/. Jede Änderung ist ein Commit,
@@ -638,15 +992,15 @@ async function read(file){if(!file)return;try{const t=await file.text();let n,m=
 const FILE='stammbaum.json',b64=b=>{let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s)};
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
 let busy=false,again=false,serr='',st,seen={sha:'',R:null,text:''},privOK=false;const refs=new Map(),urls=new Map();
-const clock=t=>{const d=new Date(t),n=new Date(),h=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?h+' Uhr':d.toLocaleDateString('de-DE',{day:'numeric',month:'numeric',year:'numeric'})+', '+h+' Uhr'};
-const syncShort=()=>serr?'Sync gestört, siehe Mehr':busy?'wird abgeglichen':sync.last?'gesichert '+clock(sync.last):'noch nicht gesichert';
+const clock=t=>{const d=new Date(t),n=new Date(),h=d.toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'});return d.toDateString()===n.toDateString()?h+(lang==='ru'?'':' Uhr'):d.toLocaleDateString(loc(),{day:'numeric',month:'numeric',year:'numeric'})+', '+h+(lang==='ru'?'':' Uhr')};
+const syncShort=()=>serr?tr('Sync gestört, siehe Mehr'):busy?tr('wird abgeglichen'):sync.last?tr('gesichert {0}',clock(sync.last)):tr('noch nicht gesichert');
 async function gh(p,o={},c=sync){const r=await fetch('https://api.github.com/repos/'+c.repo+p,{method:o.body?'PUT':'GET',cache:'no-store',headers:{Authorization:'Bearer '+c.token,Accept:o.raw?'application/vnd.github.raw+json':'application/vnd.github+json'},body:o.body&&JSON.stringify(o.body)});if(!r.ok)throw Object.assign(new Error('GitHub '+r.status),{status:r.status});return o.raw?r:r.json()}
 async function dir(d){try{return await gh('/contents/'+d)}catch(e){if(e.status!==404)throw e;await gh('');return[]}}
-const why=e=>e.msg||(e.status===401?'GitHub nimmt den Schlüssel nicht mehr an, vermutlich ist er abgelaufen. Verbinde neu mit einem frischen Schlüssel.':e.status===404?'Das Repo wurde nicht gefunden, oder der Schlüssel gilt nicht dafür.':e.status===403||e.status===429?'GitHub verweigert den Zugriff. Der Schlüssel braucht bei „Contents“ das Recht „Read and write“.':e.status?'GitHub antwortet gerade nicht richtig. Astwerk versucht es weiter.':'Keine Verbindung. Der Abgleich wird nachgeholt.');
-async function isPrivate(c){const i=await gh('',{},c);if(!i.private)throw{msg:'Dieses Repo ist öffentlich. Deine Familiendaten wären für alle sichtbar, deshalb lädt Astwerk hier nichts hoch. Nimm ein privates Repo.'}}
+const why=e=>e.msg||(e.status===401?tr('GitHub nimmt den Schlüssel nicht mehr an, vermutlich ist er abgelaufen. Verbinde neu mit einem frischen Schlüssel.'):e.status===404?tr('Das Repo wurde nicht gefunden, oder der Schlüssel gilt nicht dafür.'):e.status===403||e.status===429?tr('GitHub verweigert den Zugriff. Der Schlüssel braucht bei „Contents“ das Recht „Read and write“.'):e.status?tr('GitHub antwortet gerade nicht richtig. Astwerk versucht es weiter.'):tr('Keine Verbindung. Der Abgleich wird nachgeholt.'));
+async function isPrivate(c){const i=await gh('',{},c);if(!i.private)throw{msg:tr('Dieses Repo ist öffentlich. Deine Familiendaten wären für alle sichtbar, deshalb lädt Astwerk hier nichts hoch. Nimm ein privates Repo.')}}
 async function ref(u){if(!refs.has(u)){const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(u)))].slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join(''),n='gh:'+h+'.'+/^data:image\/(\w+)/.exec(u)[1];refs.set(u,n);urls.set(n,u)}return refs.get(u)}
 async function pack(){const people=structuredClone(P),o={app:'astwerk',v:2,meta:{...meta},people,deleted:{...D}},ph=new Map();for(const p of Object.values(people))if(/^data:/.test(src(p.photo))){const u=p.photo;p.photo=await ref(u);ph.set(p.photo,u)}return{text:canon(o),ph,n:Object.keys(people).length}}
-async function unpack(text){const j=JSON.parse(text);if(j.app!=='astwerk')throw{msg:'In diesem Repo liegt eine fremde Datei namens '+FILE+'. Nimm ein leeres Repo.'};const n=clean(j.people);
+async function unpack(text){const j=JSON.parse(text);if(j.app!=='astwerk')throw{msg:tr('In diesem Repo liegt eine fremde Datei namens {0}. Nimm ein leeres Repo.',FILE)};const n=clean(j.people);
  for(const p of Object.values(P))if(/^data:/.test(src(p.photo)))await ref(p.photo);
  for(const p of Object.values(n)){const m=/^gh:(\w+\.(jpeg|png|webp))$/.exec(p.photo||'');if(!m)continue;if(!urls.has(p.photo))try{const b=new Uint8Array(await(await gh('/contents/fotos/'+m[1],{raw:1})).arrayBuffer()),u=`data:image/${m[2]};base64,`+b64(b);urls.set(p.photo,u);refs.set(u,p.photo)}catch(e){if(e.status!==404)throw e}p.photo=urls.get(p.photo)||p.photo}
  for(const p of Object.values(P))if(urls.has(p.photo))p.photo=urls.get(p.photo);
@@ -655,7 +1009,7 @@ function merge(R){const p={},d={};for(const i of new Set([...Object.keys(P),...O
   const a=P[i],b=R.people[i],x=Math.max(D[i]||0,R.deleted[i]||0),ta=a?.t||0,tb=b?.t||0,w=!a?b:!b?a:ta>tb?a:tb>ta?b:canon(a)>=canon(b)?a:b;
   if(w&&(w.t||0)>=x)p[i]=w;else if(x)d[i]=x}
  const ma=meta.t||0,mb=R.meta.t||0,m=ma>mb||(ma===mb&&meta.me)?meta:R.meta;
- const ch=canon([p,d,m])!==canon([P,D,meta]);if(ch){P=p;D=d;meta=m;if(!store())throw{msg:'Der Speicher auf diesem Gerät ist voll. Entferne ein paar Fotos.'};if(!P[focus]){focus=meta.me;drawn=''}}return ch}
+ const ch=canon([p,d,m])!==canon([P,D,meta]);if(ch){P=p;D=d;meta=m;if(!store())throw{msg:tr('Der Speicher auf diesem Gerät ist voll. Entferne ein paar Fotos.')};if(!P[focus]){focus=meta.me;drawn=''}}return ch}
 function later(){if(sync&&local&&!demo){clearTimeout(st);st=setTimeout(syncNow,3000)}}
 async function syncNow(){
  if(!sync||!local||demo)return;if(busy){again=true;return}clearTimeout(st);busy=true;again=false;const c=sync;showSync();let changed=false;
@@ -678,24 +1032,24 @@ async function syncNow(){
  function done(){serr='';sync.last=Date.now();mem.set(LS+'.sync',sync)}
 }
 const device=()=>/iPad/.test(navigator.userAgent)?'iPad':/iPhone/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)?'Android':/Windows/.test(navigator.userAgent)?'Windows':/Mac/.test(navigator.userAgent)?'Mac':'Browser';
-function showSync(){const n=Object.keys(P).length;if(ready&&!demo&&sync)$('sub').textContent=(n===1?'1 Person':n+' Personen')+' · '+syncShort();if(tab==='more')syncUI()}
+function showSync(){const n=Object.keys(P).length;if(ready&&!demo&&sync)$('sub').textContent=n+' '+plu(n,'person')+' · '+syncShort();if(tab==='more')syncUI()}
 function syncUI(){$('syncBox').hidden=!local||!!window.claude?.use||demo;
- $('syncTxt').textContent=!sync?'Astwerk sichert jede Änderung von selbst und hält deine Geräte auf demselben Stand. Dafür brauchst du ein eigenes privates GitHub-Repo.':serr||(busy?'Wird gerade abgeglichen …':`Verbunden mit ${sync.repo}. ${sync.last?'Zuletzt gesichert: '+clock(sync.last):''}`);
+ $('syncTxt').textContent=!sync?tr('Astwerk sichert jede Änderung von selbst und hält deine Geräte auf demselben Stand. Dafür brauchst du ein eigenes privates GitHub-Repo.'):serr||(busy?tr('Wird gerade abgeglichen …'):tr('Verbunden mit {0}.',sync.repo)+' '+(sync.last?tr('Zuletzt gesichert: {0}',clock(sync.last)):''));
  $('syncTxt').className=serr?'err':'hint';
- const B=(a,t,q)=>`<button class="btn${q?' q':''}" data-a="${a}">${t}</button>`;$('syncActs').innerHTML=!sync?B('syncSet','Einrichten'):B('syncGo','Jetzt abgleichen')+B('syncHist','Frühere Stände',1)+B('syncKey','Schlüssel kopieren',1)+(serr?B('syncSet','Neu verbinden',1):'')+B('syncOff','Trennen',1)}
-function syncForm(){form=null;show(`<div class="top"><div></div><div><h2>Backup und Sync einrichten</h2></div>${X}</div>
- <ol style="padding-left:1.3em;margin:14px 0 0"><li><a href="https://github.com/new?name=Astwerk-Daten&visibility=private" target="_blank" rel="noopener" style="color:var(--leaf);font-weight:700">Privates Repo anlegen</a>, zum Beispiel „Astwerk-Daten“.</li><li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--leaf);font-weight:700">Schlüssel erzeugen</a>: nur für dieses Repo, „Contents“ auf „Read and write“.</li><li>Beides hier eintragen.</li></ol>
- <form id="sf" novalidate><label>Repo<input id="s_repo" value="${esc(sync?.repo)}" placeholder="dein-name/Astwerk-Daten" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label><label>Schlüssel (beginnt mit github_pat_)<input id="s_key" type="password" autocomplete="off"></label><p class="hint">Der Schlüssel bleibt auf diesem Gerät und geht nur an GitHub.</p><p class="err" id="ferr" role="alert" hidden></p><button class="btn" id="ssave">Verbinden</button></form>`)}
+ const B=(a,t,q)=>`<button class="btn${q?' q':''}" data-a="${a}">${tr(t)}</button>`;$('syncActs').innerHTML=!sync?B('syncSet','Einrichten'):B('syncGo','Jetzt abgleichen')+B('syncHist','Frühere Stände',1)+B('syncKey','Schlüssel kopieren',1)+(serr?B('syncSet','Neu verbinden',1):'')+B('syncOff','Trennen',1)}
+function syncForm(){form=null;show(`<div class="top"><div></div><div><h2>${tr('Backup und Sync einrichten')}</h2></div><button class="x" data-a="close" aria-label="${tr('Schließen')}">×</button></div>
+ <ol style="padding-left:1.3em;margin:14px 0 0"><li><a href="https://github.com/new?name=Astwerk-Daten&visibility=private" target="_blank" rel="noopener" style="color:var(--leaf);font-weight:700">${tr('Privates Repo anlegen')}</a>${tr(', zum Beispiel „Astwerk-Daten“.')}</li><li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--leaf);font-weight:700">${tr('Schlüssel erzeugen')}</a>${tr(': nur für dieses Repo, „Contents“ auf „Read and write“.')}</li><li>${tr('Beides hier eintragen.')}</li></ol>
+ <form id="sf" novalidate><label>${tr('Repo')}<input id="s_repo" value="${esc(sync?.repo)}" placeholder="${tr('dein-name/Astwerk-Daten')}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label><label>${tr('Schlüssel (beginnt mit github_pat_)')}<input id="s_key" type="password" autocomplete="off"></label><p class="hint">${tr('Der Schlüssel bleibt auf diesem Gerät und geht nur an GitHub.')}</p><p class="err" id="ferr" role="alert" hidden></p><button class="btn" id="ssave">${tr(tr('Verbinden'))}</button></form>`)}
 async function connect(){const repo=$('s_repo').value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/(\.git)?\/*$/,''),token=$('s_key').value.trim(),b=$('ssave');
- if(!/^[\w.-]+\/[\w.-]+$/.test(repo))return ferr('Schreib das Repo so: dein-name/Astwerk-Daten');if(!token)return ferr('Der Schlüssel fehlt noch.');
- b.disabled=true;b.textContent='Wird geprüft …';const c={repo,token,last:0};
- try{await isPrivate(c)}catch(e){b.disabled=false;b.textContent='Verbinden';return ferr(why(e))}
- sync=c;privOK=true;serr='';seen={sha:'',R:null,text:''};mem.set(LS+'.sync',sync);$('sheet').close();render();await syncNow();toast(serr?'Verbunden, aber der erste Abgleich hat nicht geklappt.':'Backup und Sync sind eingerichtet')}
-async function history(){show(`<div class="top"><div></div><div><h2>Frühere Stände</h2><p class="hint">Tippe auf einen Stand, um ihn zurückzuholen. Der jetzige bleibt ebenfalls erhalten.</p></div>${X}</div><div id="hist" style="margin-top:12px"><p class="hint">Wird geladen …</p></div>`);
- try{const l=await gh('/commits?per_page=60&path='+FILE);if($('hist'))$('hist').innerHTML=l.map((c,i)=>`<button class="row" data-a="restore" data-id="${esc(c.sha)}"><span><b>${esc(clock(c.commit.committer.date))}</b><small>${esc(c.commit.message)}</small></span><em>${i?'Zurückholen':'aktuell'}</em></button>`).join('')||'<p class="hint">Noch keine Stände.</p>'}catch(e){if($('hist'))$('hist').innerHTML=`<p class="err">${esc(e.status===409?'Noch keine Stände.':why(e))}</p>`}}
-async function restore(id){$('hist').innerHTML='<p class="hint">Wird zurückgeholt …</p>';try{await syncNow();const R=await unpack(await(await gh('/contents/'+FILE+'?ref='+encodeURIComponent(id),{raw:1})).text()),ch={};
+ if(!/^[\w.-]+\/[\w.-]+$/.test(repo))return ferr(tr('Schreib das Repo so: dein-name/Astwerk-Daten'));if(!token)return ferr(tr('Der Schlüssel fehlt noch.'));
+ b.disabled=true;b.textContent=tr('Wird geprüft …');const c={repo,token,last:0};
+ try{await isPrivate(c)}catch(e){b.disabled=false;b.textContent=tr('Verbinden');return ferr(why(e))}
+ sync=c;privOK=true;serr='';seen={sha:'',R:null,text:''};mem.set(LS+'.sync',sync);$('sheet').close();render();await syncNow();toast(serr?tr('Verbunden, aber der erste Abgleich hat nicht geklappt.'):tr('Backup und Sync sind eingerichtet'))}
+async function history(){show(`<div class="top"><div></div><div><h2>${tr('Frühere Stände')}</h2><p class="hint">${tr('Tippe auf einen Stand, um ihn zurückzuholen. Der jetzige bleibt ebenfalls erhalten.')}</p></div><button class="x" data-a="close" aria-label="${tr('Schließen')}">×</button></div><div id="hist" style="margin-top:12px"><p class="hint">${tr('Wird geladen …')}</p></div>`);
+ try{const l=await gh('/commits?per_page=60&path='+FILE);if($('hist'))$('hist').innerHTML=l.map((c,i)=>`<button class="row" data-a="restore" data-id="${esc(c.sha)}"><span><b>${esc(clock(c.commit.committer.date))}</b><small>${esc(c.commit.message.replace(/^(\d+) Person(en)?\b/,(m,n)=>n+' '+plu(+n,'person')))}</small></span><em>${i?tr('Zurückholen'):tr('aktuell')}</em></button>`).join('')||`<p class="hint">${tr('Noch keine Stände.')}</p>`}catch(e){if($('hist'))$('hist').innerHTML=`<p class="err">${esc(e.status===409?tr('Noch keine Stände.'):why(e))}</p>`}}
+async function restore(id){$('hist').innerHTML=`<p class="hint">${tr('Wird zurückgeholt …')}</p>`;try{await syncNow();const R=await unpack(await(await gh('/contents/'+FILE+'?ref='+encodeURIComponent(id),{raw:1})).text()),ch={};
   for(const i of new Set([...Object.keys(P),...Object.keys(R.people)])){const a=R.people[i];if(!a)ch[i]=null;else if(canon({...a,t:0})!==canon({...P[i],t:0}))ch[i]=a}
-  $('sheet').close();drawn='';if(!Object.keys(ch).length)return toast('Dieser Stand ist schon der aktuelle.');if(R.people[R.meta.me]&&!R.people[meta.me]){meta={...meta,me:R.meta.me};saveMeta()}if(!R.people[focus])focus=meta.me;commit(ch,'Früherer Stand zurückgeholt')}catch(e){console.warn(e);if($('hist'))$('hist').innerHTML=`<p class="err">${esc(why(e))}</p>`}}
+  $('sheet').close();drawn='';if(!Object.keys(ch).length)return toast(tr('Dieser Stand ist schon der aktuelle.'));if(R.people[R.meta.me]&&!R.people[meta.me]){meta={...meta,me:R.meta.me};saveMeta()}if(!R.people[focus])focus=meta.me;commit(ch,tr('Früherer Stand zurückgeholt'))}catch(e){console.warn(e);if($('hist'))$('hist').innerHTML=`<p class="err">${esc(why(e))}</p>`}}
 function startSync(){if(!local||window.claude?.use)return;syncNow();
  setInterval(()=>{if(!document.hidden)syncNow()},60000);addEventListener('online',syncNow);
  document.addEventListener('visibilitychange',syncNow);
@@ -705,45 +1059,46 @@ function startSync(){if(!local||window.claude?.use)return;syncNow();
    Vergleicht VER mit der veröffentlichten index.html. Neu geladen wird erst, wenn nichts offen ist und alles gespeichert wurde. */
 let newVer='',uT,uAt=0,uState='';
 const SS={get(k){try{return JSON.parse(sessionStorage.getItem(LS+k))}catch{return null}},set(k,v){try{sessionStorage.setItem(LS+k,JSON.stringify(v));return true}catch{return false}}};
-function verTxt(){$('verTxt').textContent=`Version ${VER}. ${uState||'Neue Versionen lädt Astwerk von selbst.'}`}
+function verTxt(){$('verTxt').textContent=tr('Version {0}.',VER)+' '+(uState||tr('Neue Versionen lädt Astwerk von selbst.'))}
 async function checkUpdate(byHand){
- if(!byHand&&Date.now()-uAt<6e4)return;uAt=Date.now();if(byHand){uState='Suche läuft …';verTxt()}
+ if(!byHand&&Date.now()-uAt<6e4)return;uAt=Date.now();if(byHand){uState=tr('Suche läuft …');verTxt()}
  try{const r=await fetch('./',{cache:'no-cache'}),v=r.ok&&/const VER='([\w.-]+)'/.exec(await r.text())?.[1];if(!v)throw 0;
-  const t=SS.get('.tried');if(v!==VER&&!(t?.v===v&&Date.now()-t.at<6e5)){newVer=v;uState='Neue Version gefunden, sie wird gleich geladen.';applyUpdate()}
-  else uState=v===VER?'Du hast die neueste Version.':'Das Update ist noch unterwegs. Astwerk versucht es in ein paar Minuten wieder.'}
- catch{uState=byHand?'Keine Verbindung. Versuch es später noch einmal.':''}verTxt()}
+  const t=SS.get('.tried');if(v!==VER&&!(t?.v===v&&Date.now()-t.at<6e5)){newVer=v;uState=tr('Neue Version gefunden, sie wird gleich geladen.');applyUpdate()}
+  else uState=v===VER?tr('Du hast die neueste Version.'):tr('Das Update ist noch unterwegs. Astwerk versucht es in ein paar Minuten wieder.')}
+ catch{uState=byHand?tr('Keine Verbindung. Versuch es später noch einmal.'):''}verTxt()}
 function applyUpdate(){clearTimeout(uT);if(!newVer)return;const a=document.activeElement;
  if(document.querySelector('dialog[open]')||a?.matches?.('input,textarea,select')||!$('toast').hidden||busy||saving.size||demo||!store()||!SS.set('.tried',{v:newVer,at:Date.now(),from:VER,tab})){uT=setTimeout(applyUpdate,3000);return}
  location.reload()}
 function startUpdates(){$('verBox').hidden=false;verTxt();const t=SS.get('.tried');
- if(t&&t.from!==VER){if(t.tab)tab=t.tab;setTimeout(()=>toast('Astwerk wurde aktualisiert'),900);try{sessionStorage.removeItem(LS+'.tried')}catch{}}
+ if(t&&t.from!==VER){if(t.tab)tab=t.tab;setTimeout(()=>toast(tr('Astwerk wurde aktualisiert')),900);try{sessionStorage.removeItem(LS+'.tried')}catch{}}
  setTimeout(checkUpdate,4000);setInterval(()=>{if(!document.hidden)checkUpdate()},9e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()})}
-async function share(){const d={title:'Astwerk',text:'Astwerk: dein Stammbaum als App, kostenlos und ohne Werbung.',url:'https://borisenok-hermann.github.io/Astwerk/'};
+async function share(){const d={title:'Astwerk',text:tr('Astwerk: dein Stammbaum als App, kostenlos und ohne Werbung.'),url:'https://borisenok-hermann.github.io/Astwerk/'};
  if(navigator.share&&!window.claude?.use)try{return await navigator.share(d)}catch(e){if(e?.name==='AbortError')return}
- try{await navigator.clipboard.writeText(d.url);toast('Link kopiert. Füg ihn in eine Nachricht ein.')}catch{toast('Der Link lautet: borisenok-hermann.github.io/Astwerk')}}
+ try{await navigator.clipboard.writeText(d.url);toast(tr('Link kopiert. Füg ihn in eine Nachricht ein.'))}catch{toast(tr('Der Link lautet: borisenok-hermann.github.io/Astwerk'))}}
 
 /* ---------- Beispiel ---------- */
 function startDemo(){real={P,meta,focus};demo=true;const R=[['a','Jonas','Lindhof','m','21.06.1988','Bremen','','d e','b','Tischler'],['b','Mara','Lindhof','w','02.11.1990','Oldenburg','','','','Lehrerin','Petersen'],['c','Emil','Lindhof','m','09.04.2018','Bremen','','a b'],['c2','Ida','Lindhof','w','30.01.2021','Bremen','','a b'],['s','Nele','Lindhof','w','17.09.1992','Bremen','','d e'],['d','Karsten','Lindhof','m','05.02.1957','Bremen','','f g','e','Schiffbauer'],['e','Renate','Lindhof','w','28.12.1960','Verden','','h i','','Buchhändlerin','Brockmann'],['f','Wilhelm','Lindhof','m','1926','Vegesack','1999','k l','g','Hafenlotse'],['g','Hanna','Lindhof','w','11.08.1930','Stade','2014','','','','Ohlsen'],['h','Georg','Brockmann','m','um 1931','Verden','2003','','i','Müller'],['i','Elfriede','Brockmann','w','1935','Achim','','','','','Tietjen'],['k','Hinrich','Lindhof','m','1894','Vegesack','1961','','l','Fischer'],['l','Meta','Lindhof','w','1899','Worpswede','1978','','','','Bruns'],['t','Dieter','Lindhof','m','1954','Bremen','','f g']];
- P={};for(const[id,first,last,sex,born,bornAt,died,pa='',pt='',job='',maiden='']of R)P[id]={id,first,last,sex,born,bornAt,died,diedAt:'',dead:!!died,job,maiden,note:'',photo:'',parents:pa?pa.split(' '):[],partners:pt?pt.split(' '):[]};meta={title:'Familie Lindhof',me:'a'};focus='a';drawn='';tab='tree';render()}
+ P={};for(const[id,first,last,sex,born,bornAt,died,pa='',pt='',job='',maiden='']of R)P[id]={id,first,last,sex,born,bornAt,died,diedAt:'',dead:!!died,job:tr(job),maiden,note:'',photo:'',parents:pa?pa.split(' '):[],partners:pt?pt.split(' '):[]};meta={title:tr('Familie Lindhof'),me:'a'};focus='a';drawn='';tab='tree';render()}
 function endDemo(){demo=false;({P,meta,focus}=real);mem.set(LS+'.focus',focus);real=null;undo=null;drawn='';tab='tree';render()}
 
 /* ---------- Bedienung ---------- */
+function useLang(v){langP=v||null;mem.set(LS+'.lang',langP);setLang();found.clear();runTxt=uState=serr='';SHOW=null;status(whereT);verTxt();render();syncNow()}
 const mid=()=>[$('stage').clientWidth/2,$('stage').clientHeight/2];
 const ACT={open:d=>person(d.id),close:()=>$('sheet').close(),center:d=>{focus=d.id;drawn='';tab='tree';$('sheet').close();render()},edit:d=>edit(d.id),add:d=>edit(null,{k:d.k,of:d.id,s:d.s||''}),first:()=>edit(null),
  patOk:d=>{$('f_pat').value=d.v;patSug()},
  ort:d=>{$(d.id).value=d.v;$(ORT[d.id]).innerHTML=''},
  autoOn:()=>setAuto(true),autoOff:()=>setAuto(false),find1:()=>{const p=P[$('who').value];if(p){saveRu(p);find([p.id])}},findAll:()=>find(sorted().map(p=>p.id)),hitOk:d=>hit(d,true),hitNo:d=>hit(d,false),letter,
- copyLetter:()=>navigator.clipboard.writeText($('l_t').value).then(()=>{$('sheet').close();toast('Brief kopiert')},()=>toast('Kopieren hat nicht geklappt.')),
- plus,share,upd:()=>checkUpdate(true),home:()=>ACT.center({id:meta.me}),view:d=>viewOpen(d.id),viewX:()=>$('view').close(),viewIn:()=>viewZoom(1.6),viewOut:()=>viewZoom(1/1.6),cropGo:cropOpen,cropNo:()=>$('crop').close(),
+ copyLetter:()=>navigator.clipboard.writeText($('l_t').value).then(()=>{$('sheet').close();toast(tr('Brief kopiert'))},()=>toast(tr('Kopieren hat nicht geklappt.'))),
+ langX:()=>useLang(lang==='ru'?'de':'ru'),plus,share,upd:()=>checkUpdate(true),home:()=>ACT.center({id:meta.me}),view:d=>viewOpen(d.id),viewX:()=>$('view').close(),viewIn:()=>viewZoom(1.6),viewOut:()=>viewZoom(1/1.6),cropGo:cropOpen,cropNo:()=>$('crop').close(),
  cropOk:()=>{if(form&&C)form.crop=[C.x/C.w,C.y/C.h,1/C.z].map(v=>+v.toFixed(4));$('crop').close();showPhoto()},noPhoto:()=>{form.photo='';form.crop=undefined;showPhoto()},
- pick:()=>canPhoto()?$('pic').click():ferr('Fotos kann nur hinzufügen, wer diese Seite bearbeiten darf.'),
- unlink:d=>{const a=structuredClone(P[d.id]),b=structuredClone(P[d.o]);a.parents=(a.parents||[]).filter(i=>i!==d.o);a.partners=(a.partners||[]).filter(i=>i!==d.o);b.partners=(b.partners||[]).filter(i=>i!==d.id);$('sheet').close();commit({[d.id]:a,[d.o]:b},'Verbindung gelöst')},
+ pick:()=>canPhoto()?$('pic').click():ferr(tr('Fotos kann nur hinzufügen, wer diese Seite bearbeiten darf.')),
+ unlink:d=>{const a=structuredClone(P[d.id]),b=structuredClone(P[d.o]);a.parents=(a.parents||[]).filter(i=>i!==d.o);a.partners=(a.partners||[]).filter(i=>i!==d.o);b.partners=(b.partners||[]).filter(i=>i!==d.id);$('sheet').close();commit({[d.id]:a,[d.o]:b},tr('Verbindung gelöst'))},
  del:d=>{const ch={[d.id]:null},n=name(P[d.id]);for(const p of Object.values(P))if(p.id!==d.id&&[...(p.parents||[]),...(p.partners||[])].includes(d.id)){const q=structuredClone(p);q.parents=(q.parents||[]).filter(i=>i!==d.id);q.partners=(q.partners||[]).filter(i=>i!==d.id);ch[p.id]=q}
-  const was=focus,next=[...par(P[d.id]),...mates(P[d.id]),...kids(P[d.id])][0];$('sheet').close();if(focus===d.id)focus=next?.id||'';commit(ch,n+' gelöscht');undo.focus=was},
+  const was=focus,next=[...par(P[d.id]),...mates(P[d.id]),...kids(P[d.id])][0];$('sheet').close();if(focus===d.id)focus=next?.id||'';commit(ch,tr('{0} gelöscht',n));undo.focus=was},
  undo:()=>{if(undo){const u=undo;undo=null;if(u.focus){focus=u.focus;delete u.focus}$('toast').hidden=true;commit(u)}},
- zin:()=>zoom(1.3,...mid()),zout:()=>zoom(1/1.3,...mid()),fit:()=>fit(),demoOn:startDemo,demoOff:endDemo,import:()=>$('file').click(),json:backup,syncSet:syncForm,syncGo:syncNow,syncHist:history,restore:d=>restore(d.id),syncKey:()=>navigator.clipboard.writeText(sync.token).then(()=>toast('Schlüssel kopiert. Gib ihn nur auf deinen eigenen Geräten ein.'),()=>toast('Kopieren hat nicht geklappt.')),
- syncOff:()=>{sync=null;serr='';try{localStorage.removeItem(LS+'.sync')}catch{}render();toast('Getrennt. Dein Baum bleibt hier und im Repo erhalten.')},ged:()=>save('Astwerk.ged',toGed()),
- copyName:()=>{const p=P[$('who').value];if(p)navigator.clipboard.writeText(name(p)).then(()=>toast('Name kopiert'),()=>toast('Kopieren hat nicht geklappt.'))}};
+ zin:()=>zoom(1.3,...mid()),zout:()=>zoom(1/1.3,...mid()),fit:()=>fit(),demoOn:startDemo,demoOff:endDemo,import:()=>$('file').click(),json:backup,syncSet:syncForm,syncGo:syncNow,syncHist:history,restore:d=>restore(d.id),syncKey:()=>navigator.clipboard.writeText(sync.token).then(()=>toast(tr('Schlüssel kopiert. Gib ihn nur auf deinen eigenen Geräten ein.')),()=>toast(tr('Kopieren hat nicht geklappt.'))),
+ syncOff:()=>{sync=null;serr='';try{localStorage.removeItem(LS+'.sync')}catch{}render();toast(tr('Getrennt. Dein Baum bleibt hier und im Repo erhalten.'))},ged:()=>save('Astwerk.ged',toGed()),
+ copyName:()=>{const p=P[$('who').value];if(p)navigator.clipboard.writeText(name(p)).then(()=>toast(tr('Name kopiert')),()=>toast(tr('Kopieren hat nicht geklappt.')))}};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;render();if(tab==='tree')drawn||fit(true);return}const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a]?.(b.dataset);else if(e.target===$('sheet')&&!form)$('sheet').close()});
 $('sheet').addEventListener('close',()=>{form=null});
 $('sheetIn').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='lf')return;if(e.target.id==='sf'){if(!$('ssave').disabled)connect();return}if(form&&!$('fsave').disabled)submit()});
@@ -752,7 +1107,7 @@ $('sheetIn').addEventListener('input',e=>{if(ORT[e.target.id])suggest(e.target.i
 $('sheetIn').addEventListener('focusin',e=>{if(e.target.matches('input,select,textarea'))for(const i in ORT)if(i!==e.target.id&&$(ORT[i]))$(ORT[i]).innerHTML=''});
 $('q').addEventListener('input',list);$('autoCb').addEventListener('change',e=>setAuto(e.target.checked));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoLater()});$('who').addEventListener('change',()=>{links();hits()});
-$('tname').addEventListener('change',e=>{meta.title=e.target.value.trim();saveMeta();render()});$('meSel').addEventListener('change',e=>{meta.me=e.target.value;saveMeta();render()});
+$('tname').addEventListener('change',e=>{meta.title=e.target.value.trim();saveMeta();render()});$('langSel').addEventListener('change',e=>useLang(e.target.value));$('meSel').addEventListener('change',e=>{meta.me=e.target.value;saveMeta();render()});
 $('file').addEventListener('change',e=>{read(e.target.files[0]);e.target.value=''});
 /* Zustand über neue Versionen hinweg */
 const hot=window.claude?.hot;let wait=null;
