@@ -25,6 +25,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 [hidden]{display:none!important}
+::placeholder{color:var(--soft);opacity:.75}
 .sa #tree header{padding-top:32px}.sa .page{padding-top:36px}
 .glass{background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1.5px 1px var(--edge),inset 0 -8px 16px var(--tint),0 10px 24px var(--sh);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
 .btn{background:var(--acc);color:var(--on);font-weight:700;border-radius:24px;padding:11px 20px;min-height:46px}
@@ -176,7 +177,7 @@ input:not([type=checkbox],[type=range]),select{height:48px}
 .err{color:var(--bad);font-weight:700}
 .phb{padding:0;border-radius:50%;position:relative;flex:none;min-height:0}
 #crop{padding:20px 18px 24px}#crop h2{font-size:28px}#crop[open]{display:grid;gap:14px;justify-items:center}#crop>*{max-width:100%}
-#cs{width:min(320px,100%);aspect-ratio:1;position:relative;overflow:hidden;background:#000;border-radius:26px;touch-action:none;cursor:grab}
+#cs{width:min(320px,100%);aspect-ratio:1;position:relative;overflow:hidden;background:#000 center/100% 100%;border-radius:26px;touch-action:none;cursor:grab}
 #cs img,#vw img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;pointer-events:none}
 #cs::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 400px #06120c99;border:2px solid #fff;pointer-events:none}
 .zr{display:flex;gap:12px;align-items:center;width:min(320px,100%);font-weight:700}.zr input{flex:1;padding:0;border:0;background:none;accent-color:var(--leaf)}
@@ -196,13 +197,13 @@ input:not([type=checkbox],[type=range]),select{height:48px}
 <button data-t="arch" class="glass" aria-label="Archive"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg><span class="bd" id="navB" hidden></span></button>
 </nav>
 <dialog id="sheet"><div id="sheetIn"></div></dialog>
-<dialog id="crop" aria-label="Ausschnitt wählen"><h2>Ausschnitt wählen</h2><div id="cs"><img id="ci" alt=""></div><label class="zr">Zoom<input id="cz" type="range" min="1" max="6" step="0.01" value="1"></label><p class="hint">Verschieben mit einem Finger, zoomen mit zwei Fingern oder dem Regler.</p><div class="acts" style="margin:0"><button class="btn" data-a="cropOk">Übernehmen</button><button class="btn q" data-a="cropNo">Abbrechen</button></div></dialog>
+<dialog id="crop" aria-label="Ausschnitt wählen"><h2>Ausschnitt wählen</h2><div id="cs"><img id="ci" alt=""></div><label class="zr">Zoom<input id="cz" type="range" min="-0.7" max="1.8" step="any" value="0"></label><p class="hint">Verschieben mit einem Finger, zoomen mit zwei Fingern oder dem Regler. Ganz links passt das ganze Foto in den Kreis.</p><div class="acts" style="margin:0"><button class="btn" data-a="cropOk">Übernehmen</button><button class="btn q" data-a="cropNo">Abbrechen</button></div></dialog>
 <dialog id="view" aria-label="Foto"><div id="vw"><img id="vi" alt=""></div><p id="vn"></p><button class="c" data-a="viewX" aria-label="Schließen">×</button><button class="o" data-a="viewOut" aria-label="Verkleinern">−</button><button class="i" data-a="viewIn" aria-label="Vergrößern">+</button></dialog>
 <div id="toast" role="status" hidden><span></span><button data-a="undo">Rückgängig</button></div>
 <input id="file" type="file" hidden aria-label="Datei einlesen">
 <script>
 {
-const VER='2026.12.25-4'; // bei jeder Veröffentlichung ändern, sonst bemerken offene Apps das Update nicht
+const VER='2026.12.26-1'; // bei jeder Veröffentlichung ändern, sonst bemerken offene Apps das Update nicht
 const $=i=>document.getElementById(i),LS='astwerk.v1';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mem={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
@@ -211,7 +212,7 @@ let P={},meta={title:'',me:''},real=null,demo=false,ready=false,tab='tree',focus
 let D={},sync=mem.get(LS+'.sync'),db=null,assets=null,downloads=null,local=false,pending={},queue=Promise.resolve(),form=null;
 
 /* ---------- Personen und Verwandtschaft ---------- */
-const name=p=>[p.first,p.last].filter(Boolean).join(' ')||'Ohne Namen';
+const name=p=>[p.first,p.last].filter(Boolean).join(' ')||'Ohne Namen',fullName=p=>p.pat?[p.first,p.pat,p.last].filter(Boolean).join(' '):name(p);
 const par=p=>(p.parents||[]).map(i=>P[i]).filter(Boolean);
 const year=s=>(/\d{4}/.exec(s||'')||[''])[0];
 const kids=p=>Object.values(P).filter(c=>(c.parents||[]).includes(p.id)).sort((a,b)=>(year(a.born)||'9999').localeCompare(year(b.born)||'9999'));
@@ -240,11 +241,12 @@ function kin(p){
  return'';
 }
 const src=f=>/^data:image\/(jpeg|png|webp);/.test(f||'')?f:/^[\w-]{16,64}$/.test(f||'')?'/_blob/'+f:'';
-/* Gespeichert wird das ganze Foto, dazu p.crop=[Mitte x, Mitte y, Seitenlänge] als Anteile. Runde Bilder sind kleine Vorschauen daraus. */
+/* Gespeichert wird das ganze Foto, dazu p.crop=[Mitte x, Mitte y, Seitenlänge] als Anteile der kurzen Seite; über 1 ist das Foto kleiner als der Kreis, der Rand wird mit dem verwischten Foto gefüllt. Runde Bilder sind kleine Vorschauen daraus. */
 const thumbs=new Map();let thN=0;
 const img=u=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>j(new Error('Foto fehlt'));i.src=u});
 const cropOf=c=>Array.isArray(c)&&c.length===3&&c.every(Number.isFinite)?c:[.5,.5,1];
-function thumb(u,c){const k=u+'|'+c.join();let t=thumbs.get(k);if(!t){t={id:++thN,url:''};thumbs.set(k,t);img(u).then(i=>{const m=Math.min(i.naturalWidth,i.naturalHeight)*c[2],x=document.createElement('canvas');x.width=x.height=240;x.getContext('2d').drawImage(i,c[0]*i.naturalWidth-m/2,c[1]*i.naturalHeight-m/2,m,m,0,0,240,240);t.url=x.toDataURL('image/jpeg',.85);document.querySelectorAll(`[data-th="${t.id}"]`).forEach(e=>e.innerHTML=`<img alt="" src="${t.url}">`)}).catch(()=>thumbs.delete(k))}return t}
+function blur(i){const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=a.height=6;b.width=b.height=240;const w=i.naturalWidth,h=i.naturalHeight,m=Math.min(w,h),q=b.getContext('2d');a.getContext('2d').drawImage(i,(w-m)/2,(h-m)/2,m,m,0,0,6,6);q.imageSmoothingQuality='high';q.drawImage(a,.5,.5,5,5,0,0,240,240);return b}
+function thumb(u,c){const k=u+'|'+c.join();let t=thumbs.get(k);if(!t){t={id:++thN,url:''};thumbs.set(k,t);img(u).then(i=>{const m=Math.min(i.naturalWidth,i.naturalHeight)*c[2],x=document.createElement('canvas');x.width=x.height=240;const g=x.getContext('2d'),k=240/m,W=i.naturalWidth,H=i.naturalHeight;if(c[2]>1)g.drawImage(blur(i),0,0);g.imageSmoothingQuality='high';g.drawImage(i,120-c[0]*W*k,120-c[1]*H*k,W*k,H*k);t.url=x.toDataURL('image/jpeg',.85);document.querySelectorAll(`[data-th="${t.id}"]`).forEach(e=>e.innerHTML=`<img alt="" src="${t.url}">`)}).catch(()=>thumbs.delete(k))}return t}
 const TONE=[['#c9b79c','#6d5a45','#efe3cf'],['#c7a6a0','#74504f','#f2ddd6'],['#9fb0a4','#475a50','#dfe9e1'],['#b3a9bd','#5a5068','#e9e3ef'],['#8fb0c4','#34556b','#dcebf3'],['#e0ab8d','#8f5238','#fbe3d3'],['#7fb7b0','#215b57','#d7f1ec'],['#e6c383','#936a24','#fcefd0'],['#a9c78f','#4f7238','#e7f3da']],FACE=new Map();
 function face(p){let h=0;for(const c of p.id||p.first||'x')h=(h*31+c.charCodeAt(0))>>>0;const w=p.sex==='w',m=p.sex==='m',k=h%TONE.length+(w?'w':m?'m':'n');if(FACE.has(k))return FACE.get(k);const[a,b,c]=TONE[h%TONE.length];
  const u='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="b" cx=".3" cy=".2" r="1"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${a}"/></radialGradient><linearGradient id="f" x1="0" y1="0" x2="1" y2=".7"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="${a}"/></linearGradient></defs><path fill="url(#b)" d="M0 0h100v100H0z"/>${w?`<path d="M27 52C24 26 36 17 50 17s26 9 23 35c-1 12 4 20 5 27H22c1-7 6-15 5-27z" fill="${b}" fill-opacity=".86"/>`:''}<path d="M42 58h16v18H42z" fill="${a}"/><path d="M8 104c2-20 18-28 34-30 5 5 11 5 16 0 16 2 32 10 34 30z" fill="${b}"/><ellipse cx="50" cy="46" rx="15.5" ry="19" fill="${w||m?'url(#f)':b}"/>${w?`<path d="M33 46c0-18 8-25 18-25s17 8 16 25c-4-7-8-13-10-17-6 7-16 9-24 17z" fill="${b}"/>`:m?`<path d="M33 42c-2-17 6-24 17-24s19 7 17 24c-3-5-4-8-6-11-8 2-15 2-22 0-3 3-4 6-6 11z" fill="${b}"/>`:''}</svg>`);FACE.set(k,u);return u}
@@ -361,7 +363,7 @@ function zoom(z,x,y){const k=Math.min(2.2,Math.max(.12,T.k*z)),r=k/T.k;T={k,x:x-
 
 /* ---------- Seiten ---------- */
 const sorted=()=>Object.values(P).sort((a,b)=>((a.last||'')+' '+(a.first||'')).localeCompare((b.last||'')+' '+(b.first||''),'de'));
-const opts=(sel,none)=>(none?`<option value="">${none}</option>`:'')+sorted().map(p=>`<option value="${esc(p.id)}"${p.id===sel?' selected':''}>${esc(name(p))}${life(p)?' ('+esc(life(p))+')':''}</option>`).join('');
+const opts=(sel,none)=>(none?`<option value="">${none}</option>`:'')+sorted().map(p=>`<option value="${esc(p.id)}"${p.id===sel?' selected':''}>${esc(fullName(p))}${life(p)?' ('+esc(life(p))+')':''}</option>`).join('');
 function render(){
  const n=Object.keys(P).length,e=ready&&!n;$('demo').hidden=!demo;$('zoom').hidden=!n;
  for(const v of['tree','list','days','arch','more'])$(v).hidden=v!==tab||(v==='tree'&&e);$('empty').hidden=!(e&&tab==='tree');
@@ -372,8 +374,8 @@ function render(){
  if(tab==='tree'&&n)draw();if(tab==='list')list();if(tab==='days')days();if(tab==='arch')arch();if(tab==='more')more();
 }
 function fitTitle(){const t=$('title');if(!t.clientWidth)return;let z=32;do t.style.fontSize=z+'px';while(t.scrollWidth>t.clientWidth&&--z>19)}
-function list(){const q=$('q').value.trim().toLowerCase(),r=sorted().filter(p=>!q||[p.first,p.last,p.maiden,p.bornAt,p.diedAt,p.job,p.born,p.died].join(' ').toLowerCase().includes(q));
- $('listOut').innerHTML=r.map(p=>`<button class="row" data-a="open" data-id="${esc(p.id)}">${av(p)}<span><b>${esc(name(p))}</b><small>${esc([life(p),p.bornAt].filter(Boolean).join(' · '))}</small></span>${badge(p)}<em>${esc(kin(p))}</em></button>`).join('')||`<p class="hint" style="padding:18px 0">${q?'Niemand gefunden. Versuch nur einen Teil des Namens.':'Noch keine Personen. Trag dich im Baum als Erstes ein.'}</p>`;
+function list(){const q=$('q').value.trim().toLowerCase(),r=sorted().filter(p=>!q||[p.first,p.pat,p.last,p.maiden,p.bornAt,p.diedAt,p.job,p.born,p.died].join(' ').toLowerCase().includes(q));
+ $('listOut').innerHTML=r.map(p=>`<button class="row" data-a="open" data-id="${esc(p.id)}">${av(p)}<span><b>${esc(fullName(p))}</b><small>${esc([life(p),p.bornAt].filter(Boolean).join(' · '))}</small></span>${badge(p)}<em>${esc(kin(p))}</em></button>`).join('')||`<p class="hint" style="padding:18px 0">${q?'Niemand gefunden. Versuch nur einen Teil des Namens.':'Noch keine Personen. Trag dich im Baum als Erstes ein.'}</p>`;
  if(!q)$('listOut').insertAdjacentHTML('beforeend','<div class="acts"><button class="btn" data-a="first">Person hinzufügen</button></div>')}
 const dm=s=>{const m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})?/.exec((s||'').trim());return m&&+m[2]<=12&&+m[1]<=31?[+m[1],+m[2],+m[3]||0]:null};
 function days(){const now=new Date(),t=new Date(now.getFullYear(),now.getMonth(),now.getDate()),A=[];
@@ -425,11 +427,11 @@ function jsonp(q){return new Promise((ok,no)=>{const u=JSON.stringify(OL+'api.ph
 async function ol(q){let j;if(olWay!=='jsonp')try{const r=await fetch(OL+'api.php?'+new URLSearchParams({action:'query',format:'json',origin:'*',...q}));if(!r.ok)throw Object.assign(new Error('Offene Liste '+r.status),{status:r.status});j=await r.json();olWay='cors'}catch(e){if(e.status||olWay==='cors')throw e}
  if(!j){j=await jsonp(q);olWay='jsonp'}if(j.error)throw new Error(String(j.error.info||j.error));return j.query||{}}
 const low=s=>s.toLowerCase().replace(/ё/g,'е');
-async function findOne(p){const n=ruOf(p),y=+year(p.born)||0,about=/um|ca|etwa|vor|nach/i.test(p.born||''),dads=par(p).filter(q=>q.sex!=='w').flatMap(q=>ruOf(q).f).map(low),out=new Map();
+async function findOne(p){const n=ruOf(p),y=+year(p.born)||0,about=/um|ca|etwa|vor|nach/i.test(p.born||''),dads=par(p).filter(q=>q.sex!=='w').flatMap(q=>ruOf(q).f).map(low),own=p.pat?low(toRu(p.pat)):'',out=new Map();
  for(const l of n.l.slice(0,3))for(const f of(n.f.length?n.f:['']).slice(0,3)){const L=l[0].toUpperCase()+l.slice(1),q=await ol({list:'allpages',apprefix:L+(f?' '+f[0].toUpperCase()+f.slice(1):' '),aplimit:500});
   for(const a of q.allpages||[]){const m=/^(\S+)\s+(\S+)(?:\s+([^\s(]+))?.*?(?:\((\d{4}))?/.exec(a.title),Y=+(/\((\d{4})/.exec(a.title)||[])[1]||0;if(!m||low(m[1])!==low(L))continue;if(f&&low(m[2])!==low(f))continue;
    let s=0;const why=[];if(y&&Y){const d=Math.abs(y-Y);if(d>(about?6:2))continue;s+=d?1:3;why.push(d?`Geburtsjahr ${Y} statt ${y}`:'Geburtsjahr passt')}
-   const pat=m[3]&&low(m[3]);if(dads.length&&pat){const ok=dads.some(d=>pat.startsWith(d.replace(/(ий|ей|ай|й|ь|а|я)$/,'').slice(0,5)));if(ok){s+=2;why.push('Vatersname passt')}else s-=1}
+   const pat=m[3]&&low(m[3]);if((own||dads.length)&&pat){const ok=own?pat.slice(0,-2)===own.slice(0,-2)||pat===own:dads.some(d=>pat.startsWith(d.replace(/(ий|ей|ай|й|ь|а|я)$/,'').slice(0,5)));if(ok){s+=2;why.push('Vatersname passt')}else s-=1}
    if(!s&&!(y===0&&!dads.length)&&!f)continue;if((p.no||[]).includes(a.pageid)||(p.src||[]).some(x=>x.id===a.pageid))continue;out.set(+a.pageid,{id:+a.pageid,t:String(a.title),s,why:why.join(', ')||'nur der Name passt',c:''})}}
  const all=[...out.values()].sort((a,b)=>b.s-a.s||a.t.localeCompare(b.t)),l=all.slice(0,12);l.more=all.length-l.length;
  if(l.length)try{const q=await ol({prop:'categories',pageids:l.map(x=>x.id).join('|'),cllimit:500});for(const x of l)x.c=(q.pages?.[x.id]?.categories||[]).map(c=>c.title.replace(/^[^:]+:/,'')).filter(c=>!/^(Все мартирологи|Формуляр)$/.test(c)).slice(0,3).join(', ')}catch(e){console.warn(e)}
@@ -439,13 +441,13 @@ async function find(ids){const me=++run;let done=0,skip=0,shown=[];SHOW=ids;runE
   const n=shown.reduce((a,l)=>a+l.length,0);runTxt=(n?`${n} mögliche Treffer. Gleicher Name heißt noch nicht dieselbe Person, prüfe Geburtsort und Vatersname.`:'Keine Treffer. Probier eine andere russische Schreibweise.')+(skip?` ${skip} ausgelassen (nach 1960 geboren oder ohne Nachnamen).`:'')}
  catch(e){console.warn(e);if(me===run)runTxt=window.claude?.use?'In der Claude-Version ist die automatische Suche gesperrt. Nimm dafür Astwerk auf deinem Home-Bildschirm.':'Die Offene Liste ist gerade nicht erreichbar. Tippe auf einen Namen, dann öffnet sich ihre Namensliste an der richtigen Stelle.';runErr=me===run}
  hits()}
-const olFrom=p=>{const n=ruOf(p);return n.l.flatMap(l=>(n.f.length?n.f:['']).map(f=>{const t=(l+' '+f).trim();return[t,OL+'Special:AllPages?from='+encodeURIComponent(t)]}))};let runErr=false;
+const olFrom=p=>{const n=ruOf(p);return n.l.flatMap(l=>(n.f.length?n.f:['']).map(f=>{const t=(l+' '+f+(f&&p.pat?' '+toRu(p.pat):'')).trim();return[t,OL+'Special:AllPages?from='+encodeURIComponent(t)]}))};let runErr=false;
 const olUrl=t=>OL+encodeURIComponent(t.replace(/ /g,'_'));
 /* Selbst suchen: gemerkt wird je Person, womit zuletzt gesucht wurde (sig). Neu gesucht wird bei geänderten Angaben oder nach 30 Tagen. */
 let KEEP=mem.get(LS+'.hits')||{},auto=mem.get(LS+'.auto'),SHOW=null,aBusy=false,aErr=0,aT;
 for(const i in KEEP){const l=[...KEEP[i].l];l.more=KEEP[i].more||0;HIT.set(i,l)}
 const canAuto=()=>local&&!demo&&!window.claude?.use;
-const sig=p=>canon([ruOf(p),year(p.born),par(p).filter(q=>q.sex!=='w').map(q=>ruOf(q).f)]);
+const sig=p=>canon([ruOf(p),year(p.born),par(p).filter(q=>q.sex!=='w').map(q=>ruOf(q).f),...(p.pat?[p.pat]:[])]);
 const fits=p=>ruOf(p).l.length&&ruOf(p).f.length&&(+year(p.born)?+year(p.born)<=1960:p.dead||p.died);
 const open=(p,x)=>!(p.no||[]).includes(x.id)&&!(p.src||[]).some(y=>y.id===x.id);
 const strong=p=>demo?[]:(HIT.get(p.id)||[]).filter(x=>x.s>=3&&open(p,x));
@@ -467,7 +469,7 @@ function hits(){$('findTxt').textContent=runTxt;autoTxt(aBusy?due()[0]:null);con
 function hit(d,ok){const x=HIT.get(d.id)?.find(x=>x.id===+d.o);if(!x||!P[d.id])return;const p=structuredClone(P[d.id]);if(ok)p.src=[...(p.src||[]),{id:x.id,t:x.t}];else p.no=[...(p.no||[]),x.id];const sh=$('sheet').open;commit({[d.id]:p});if(sh)person(d.id);else if(ok)toast('Bei '+name(p)+' als Fundstelle gespeichert')}
 const ruD=d=>/^\d/.test(d)?d:(/^vor/i.test(d)?'до ':/^nach/i.test(d)?'после ':'около ')+year(d);
 function letter(){const p=P[$('who').value];if(!p)return toast('Wähle zuerst eine Person.');const n=ruOf(p),me=P[meta.me],rel=me&&kin(p),dad=par(p).map(q=>[ruOf(q).l[0],ruOf(q).f[0]].filter(Boolean).join(' ')).filter(Boolean),RU={Vater:'мой отец',Mutter:'моя мать','Großvater':'мой дедушка','Großmutter':'моя бабушка','Urgroßvater':'мой прадедушка','Urgroßmutter':'моя прабабушка'};
- const t=['Здравствуйте!','','Я составляю родословную своей семьи и прошу найти в фондах вашего архива сведения о моём родственнике или моей родственнице:','',`Фамилия, имя: ${[n.l.join(' / '),n.f.join(' / ')].join(' ')}`,`В латинской записи: ${name(p)}${p.maiden?' ('+p.maiden+')':''}`,p.born&&'Дата рождения: '+ruD(p.born),p.bornAt&&'Место рождения: '+p.bornAt,p.died&&'Дата смерти: '+ruD(p.died),p.diedAt&&'Место смерти: '+p.diedAt,dad.length&&'Родители: '+dad.join(', '),RU[rel]&&'Родство: '+RU[rel],'','Меня интересуют записи о рождении, браке и смерти, а также документы о переселении или спецпоселении.','','Пожалуйста, сообщите, есть ли у вас такие документы, какие подтверждения родства нужны, сколько стоит поиск и можно ли получить копии по электронной почте. Я живу в Германии.','','С уважением,',me?name(me):'','[Адрес, телефон]'].filter(x=>x!==false&&x!=null&&x!==0&&x!==undefined).join('\n');
+ const t=['Здравствуйте!','','Я составляю родословную своей семьи и прошу найти в фондах вашего архива сведения о моём родственнике или моей родственнице:','',`Фамилия, имя${p.pat?', отчество':''}: ${[n.l.join(' / '),n.f.join(' / '),p.pat&&toRu(p.pat)].filter(Boolean).join(' ')}`,`В латинской записи: ${fullName(p)}${p.maiden?' ('+p.maiden+')':''}`,p.born&&'Дата рождения: '+ruD(p.born),p.bornAt&&'Место рождения: '+p.bornAt,p.died&&'Дата смерти: '+ruD(p.died),p.diedAt&&'Место смерти: '+p.diedAt,dad.length&&'Родители: '+dad.join(', '),RU[rel]&&'Родство: '+RU[rel],'','Меня интересуют записи о рождении, браке и смерти, а также документы о переселении или спецпоселении.','','Пожалуйста, сообщите, есть ли у вас такие документы, какие подтверждения родства нужны, сколько стоит поиск и можно ли получить копии по электронной почте. Я живу в Германии.','','С уважением,',me?name(me):'','[Адрес, телефон]'].filter(x=>x!==false&&x!=null&&x!==0&&x!==undefined).join('\n');
  show(`<div class="top"><div></div><div><h2>Anfrage auf Russisch</h2><p class="hint">Astwerk bittet darin um Einträge zu Geburt, Heirat und Tod, um Akten zur Umsiedlung und um Auskunft zu Kosten und Nachweisen. Prüf die Angaben und ergänze deine Adresse.</p></div>${X}</div><form id="lf" novalidate><label>Brief<textarea id="l_t" rows="14" lang="ru">${esc(t)}</textarea></label></form><div class="acts"><button class="btn" data-a="copyLetter">Kopieren</button></div><p class="hint">Archiv Nordkasachstan in Petropawlowsk: ArhivSQO@sqo.gov.kz. Offiziell nimmt es Anträge über eGov, persönlich oder per Post an. Frag per Mail, ob es bei einer Anfrage aus Deutschland auch so geht. Für andere Gebiete ist das jeweilige Gebietsarchiv zuständig.</p>`);form=null}
 function more(){const a=Object.values(P);let gen=0;const c={};const dep=(p,s=0)=>s>60?0:c[p.id]??=1+Math.max(0,...par(p).map(q=>dep(q,s+1)));a.forEach(p=>gen=Math.max(gen,dep(p)));const y=a.map(p=>year(p.born)).filter(Boolean).sort()[0];
  $('nums').innerHTML=[[a.length,'Personen'],[gen,'Generationen'],[y||'–','frühestes Jahr']].map(([b,t])=>`<div><b>${esc(b)}</b>${t}</div>`).join('');
@@ -480,7 +482,7 @@ function person(id){const p=P[id];if(!p)return;form=null;const b=year(p.born),d=
  const G=(t,l)=>l.map(q=>`<button data-a="open" data-id="${esc(q.id)}">${av(q)}${esc(q.first||name(q))}<small>${g(q,...t)}</small></button>`).join(''),fam=G(['Vater','Mutter','Elternteil'],par(p))+G(['Partner','Partnerin','Partner/in'],mates(p))+G(['Sohn','Tochter','Kind'],kids(p))+G(['Bruder','Schwester','Geschwister'],sibs(p));
  const age=b&&(d||!dead)?(d||new Date().getFullYear())-b:0,exact=/^\d+$/.test((p.born||'').trim())||full(p.born);
  show(`<div class="pt"><button class="glass" data-a="close" aria-label="Schließen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></button>${src(p.photo)?`<button class="phb" data-a="view" data-id="${esc(id)}" aria-label="Foto groß ansehen">${av(p)}</button>`:av(p)}<button class="glass" data-a="edit" data-id="${esc(id)}" aria-label="Bearbeiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.5L16.5 4 20 7.5 8.500 19z"/></svg></button></div>
- <div class="gl pn">${kin(p)?`<p class="k">${esc(kin(p)==='Du'?'Das bist du':kin(p))}</p>`:''}<h2>${esc(name(p))}</h2>${b||d?`<div class="ly" style="margin-top:14px">${b||'?'}<span>${age>0&&age<125?(exact?'':'etwa ')+age+' Jahre':''}</span>${dead?d||'?':'heute'}</div><div class="lt"></div>`:''}</div>
+ <div class="gl pn">${kin(p)?`<p class="k">${esc(kin(p)==='Du'?'Das bist du':kin(p))}</p>`:''}<h2>${esc(fullName(p))}</h2>${b||d?`<div class="ly" style="margin-top:14px">${b||'?'}<span>${age>0&&age<125?(exact?'':'etwa ')+age+' Jahre':''}</span>${dead?d||'?':'heute'}</div><div class="lt"></div>`:''}</div>
  ${strong(p).length?`<section class="gl"><h3>${strong(p).length===1?'1 Treffer':strong(p).length+' Treffer'} im Archiv</h3><p class="hint">Gleicher Name und passendes Jahr, aber noch nicht sicher dieselbe Person. Schau unter „Ansehen“ auf den Geburtsort.</p>${strong(p).map(x=>hitRow(id,x)).join('')}</section>`:''}
  ${rows.length?`<section class="gl"><dl style="margin:0">${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></section>`:''}
  ${fam?`<section class="gl"><h3>Familie</h3><div class="fam">${fam}</div></section>`:''}
@@ -500,8 +502,9 @@ function edit(id,rel){ // rel {k,of}
  <form id="pf" novalidate>
  ${others.length?`<label>Schon im Baum? Dann hier auswählen<select id="f_ex">${opts('','Nein, neue Person')}</select></label>`:''}
  <div id="fresh" style="display:contents">${F('first','Vorname','','h')}${F('last','Nachname','','h')}
+ <div style="grid-column:1/-1;flex:1 0 100%"><label>Vatersname (отчество)<input id="f_pat" value="${esc(p.pat)}" placeholder="falls vorhanden, z. B. Петрович" autocomplete="off" maxlength="120"></label><div class="chips" id="patS" style="margin-top:8px" hidden></div></div>
  <label class="h">Geschlecht<select id="f_sex">${[['','Keine Angabe'],['w','Weiblich'],['m','Männlich'],['x','Divers']].map(([v,t])=>`<option value="${v}"${(p.sex||'')===v?' selected':''}>${t}</option>`).join('')}</select></label>${F('maiden','Geburtsname','','h')}
- ${F('born','Geboren am','14.03.1952 oder um 1890','h')}${F('bornAt','Geburtsort','','h')}<div class="sug" id="g_bornAt" aria-label="Ortsvorschläge"></div>
+ ${F('born','Geboren am','14.03.1952','h')}${F('bornAt','Geburtsort','','h')}<div class="sug" id="g_bornAt" aria-label="Ortsvorschläge"></div>
  <label class="c"><input type="checkbox" id="f_dead"${p.dead||p.died?' checked':''}>Verstorben</label>
  <div id="dd" style="display:${p.dead||p.died?'contents':'none'}">${F('died','Gestorben am','','h')}${F('diedAt','Sterbeort','','h')}<div class="sug" id="g_diedAt" aria-label="Ortsvorschläge"></div></div>
  ${F('job','Beruf')}<label>Notizen und Geschichten<textarea id="f_note" rows="3" maxlength="6000">${esc(p.note)}</textarea></label></div>
@@ -511,11 +514,23 @@ function edit(id,rel){ // rel {k,of}
  ${id&&(par(p).length||(p.partners||[]).length||Object.values(P).some(q=>(q.partners||[]).includes(id)))?`<div><label>Verbindung lösen</label><div class="chips">${[...par(p).map(q=>[q,'Elternteil']),...mates(p).filter(q=>(p.partners||[]).includes(q.id)||(q.partners||[]).includes(id)).map(q=>[q,'Partner'])].map(([q,t])=>`<button type="button" data-a="unlink" data-id="${esc(id)}" data-o="${esc(q.id)}">${esc(name(q))} ×<small>${t}</small></button>`).join('')}</div></div>`:''}
  <p class="err" id="ferr" role="alert" hidden></p>
  <button class="btn" id="fsave">Speichern</button>${id?`<button type="button" class="btn q bad" data-a="del" data-id="${esc(id)}">Person löschen</button>`:''}
- </form><input id="pic" type="file" accept="image/*" hidden aria-label="Foto">`)}
+ </form><input id="pic" type="file" accept="image/*" hidden aria-label="Foto">`);
+ for(const v of['input','change'])$('pf').addEventListener(v,patSug);patSug()}
+/* Vatersname aus dem Vornamen des Vaters: Пётр wird zu Петрович oder Петровна. Vorschlag nur, wenn der Baum russische Namen enthält. */
+const PAT={илья:'Ильич,Ильинична',никита:'Никитич,Никитична',лука:'Лукич,Лукинична',фома:'Фомич,Фоминична',кузьма:'Кузьмич,Кузьминична',савва:'Саввич,Саввична',павел:'Павлович,Павловна',лев:'Львович,Львовна',пётр:'Петрович,Петровна',петр:'Петрович,Петровна',яков:'Яковлевич,Яковлевна'};
+function patOf(f,w){const n=(f||'').trim(),k=n.toLowerCase();if(!/^[а-яё-]{2,}$/.test(k))return'';if(PAT[k])return PAT[k].split(',')[+w];let b=n,e='ов';
+ if(/ий$/.test(k)){b=n.slice(0,-2)+(/([бвгджзклмнпрстфхцчшщ]{2}|[гкх])ий$/.test(k)&&!/нтий$/.test(k)?'и':'ь');e='ев'}else if(/[йь]$/.test(k)){b=n.slice(0,-1);e='ев'}else if(/[жшчщц]$/.test(k))e='ев';else if(/о$/.test(k))b=n.slice(0,-1);else if(/[аеёиуыэюя]$/.test(k))return'';
+ return b+e+(w?'на':'ич')}
+const toDe=t=>t.replace(/ье/g,'ъje').replace(/[а-яё]/gi,c=>{const x=DE[c.toLowerCase()];return c===c.toLowerCase()?x:x[0].toUpperCase()+x.slice(1)});
+function patDad(){if(!form)return;const{id,rel}=form,o=rel&&P[rel.of],a=id?par(P[id]):rel?.k==='sibling'?par(o):rel?.k==='child'?[o,P[$('f_other')?.value]].filter(Boolean):[];return a.find(q=>q.sex==='m')}
+function patSug(){const e=$('patS'),i=$('f_pat');if(!e||!i)return;const d=patDad(),x=$('f_sex').value,cy=t=>/[а-яё]/i.test(t||'');let l=[];
+ if(d&&!i.value.trim()&&(x==='m'||x==='w')&&(d.pat||Object.values(P).some(q=>cy(q.first+q.last)))){const own=$('f_first').value||$('f_last').value||d.first;l=[...new Set(firstRu(d.first).map(f=>patOf(f,x==='w')).filter(Boolean).map(t=>cy(own)?t:toDe(t)))].slice(0,3)}
+ e.hidden=!l.length;e.innerHTML=l.map(t=>`<button type="button" data-a="patOk" data-v="${esc(t)}">${esc(t)}<small>nach Vater ${esc(d.first)}</small></button>`).join('')}
 /* Ortssuche: erst Orte aus dem eigenen Baum, dann Open-Meteo/GeoNames. Verschickt wird nur der getippte Ort. */
 const ORT={f_bornAt:'g_bornAt',f_diedAt:'g_diedAt'},found=new Map();let ot;
 function own(q){const c=new Map();for(const p of Object.values(P))for(const o of[p.bornAt,p.diedAt])if(o&&o.toLowerCase().includes(q)&&o.toLowerCase()!==q)c.set(o,(c.get(o)||0)+1);return[...c].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([v])=>({v,t:v,s:'schon in deinem Baum'}))}
 const CY={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'yo',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
+const DE={...CY,в:'w',ё:'jo',ж:'sch',з:'s',й:'j',х:'ch',ц:'z',ч:'tsch',ш:'sch',щ:'schtsch',ю:'ju',я:'ja'};
 /* Russische Orte stehen bei GeoNames in englischer Umschrift: Корнеевка, Kornejewka und Korneevka werden zu korneyevka */
 const latin=q=>q.replace(/[а-яё]/g,c=>CY[c]).replace(/tsch/g,'\u0001').replace(/sch/g,'sh').replace(/ch/g,/[а-яё]/.test(q)?'ch':'kh').replace(/\u0001/g,'ch').replace(/w/g,'v').replace(/j/g,'y').replace(/ee/g,'eye');
 async function places(name,language){const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?'+new URLSearchParams({name,count:100,language,format:'json'}));if(!r.ok)throw new Error('Orte '+r.status);return((await r.json()).results||[]).filter(o=>/^PPL/.test(o.feature_code||'PPL'))}
@@ -536,7 +551,7 @@ function submit(){
  const get=i=>ch[i]??=structuredClone(P[i]);let p;
  if(ex)p=get(ex);else{
   p=id?get(id):{id:uid(),parents:[],partners:[]};ch[p.id]=p;
-  for(const k of['first','last','sex','maiden','born','bornAt','died','diedAt','job','note'])p[k]=v(k);
+  for(const k of['first','pat','last','sex','maiden','born','bornAt','died','diedAt','job','note'])p[k]=v(k);if(!p.pat)delete p.pat;
   p.dead=$('f_dead').checked;if(!p.dead)p.died=p.diedAt='';p.photo=form.photo||'';if(p.photo&&form.crop)p.crop=form.crop;else delete p.crop;
   if(!p.first&&!p.last&&!rel)return ferr('Trag mindestens einen Vor- oder Nachnamen ein.');
   for(const k of['born','died'])if(p[k]&&!/\d{4}/.test(p[k])&&!dm(p[k]+'.'))return ferr('Schreib das Datum so: 14.03.1952, 03.1952, 1952 oder um 1890.');
@@ -568,11 +583,11 @@ function gest(el,pan,zm){const pt=new Map(),at=e=>{const r=el.getBoundingClientR
 const lim=(v,a,b)=>Math.min(b,Math.max(a,v));
 let C=null; // {w,h,z,x,y}: Bildgröße, Zoom, Mitte in Bildpunkten
 const ck=()=>$('cs').clientWidth/Math.min(C.w,C.h)*C.z;
-function cropDraw(){const m=Math.min(C.w,C.h)/C.z/2;C.x=lim(C.x,m,C.w-m);C.y=lim(C.y,m,C.h-m);const k=ck(),S=$('cs').clientWidth;$('ci').style.transform=`translate(${S/2-C.x*k}px,${S/2-C.y*k}px) scale(${k})`;$('cz').value=C.z}
-function cropZoom(f,x,y){const S=$('cs').clientWidth,a=ck(),X=C.x+(x-S/2)/a,Y=C.y+(y-S/2)/a;C.z=lim(C.z*f,1,6);const b=ck();C.x=X-(x-S/2)/b;C.y=Y-(y-S/2)/b;cropDraw()}
-async function cropOpen(){const u=src(form?.photo);if(!u)return;try{const i=await img(u),c=cropOf(form?.crop);$('ci').src=u;C={w:i.naturalWidth,h:i.naturalHeight,z:lim(1/c[2],1,6),x:c[0]*i.naturalWidth,y:c[1]*i.naturalHeight};if(!$('crop').open)$('crop').showModal();cropDraw()}catch(e){ferr('Das Foto lässt sich gerade nicht laden.')}}
+function cropDraw(){const m=Math.min(C.w,C.h)/C.z/2,q=(v,w)=>lim(v,Math.min(m,w-m),Math.max(m,w-m));C.x=q(C.x,C.w);C.y=q(C.y,C.h);const k=ck(),S=$('cs').clientWidth;$('ci').style.transform=`translate(${S/2-C.x*k}px,${S/2-C.y*k}px) scale(${k})`;$('cz').value=Math.log(C.z)}
+function cropZoom(f,x,y){const S=$('cs').clientWidth,a=ck(),X=C.x+(x-S/2)/a,Y=C.y+(y-S/2)/a;C.z=lim(C.z*f,C.lo,6);const b=ck();C.x=X-(x-S/2)/b;C.y=Y-(y-S/2)/b;cropDraw()}
+async function cropOpen(){const u=src(form?.photo);if(!u)return;try{const i=await img(u),c=cropOf(form?.crop);$('ci').src=u;const lo=Math.floor(Math.min(i.naturalWidth,i.naturalHeight)/Math.hypot(i.naturalWidth,i.naturalHeight)*100)/100;$('cz').min=Math.log(lo);$('cs').style.backgroundImage=`url(${blur(i).toDataURL('image/jpeg',.8)})`;C={w:i.naturalWidth,h:i.naturalHeight,lo,z:lim(1/c[2],lo,6),x:c[0]*i.naturalWidth,y:c[1]*i.naturalHeight};if(!$('crop').open)$('crop').showModal();cropDraw()}catch(e){ferr('Das Foto lässt sich gerade nicht laden.')}}
 gest($('cs'),(x,y)=>{if(!C)return;const k=ck();C.x-=x/k;C.y-=y/k;cropDraw()},(f,x,y)=>C&&cropZoom(f,x,y));
-$('cz').addEventListener('input',e=>{const S=$('cs').clientWidth/2;if(C)cropZoom(e.target.value/C.z,S,S)});
+$('cz').addEventListener('input',e=>{const S=$('cs').clientWidth/2;if(C)cropZoom(Math.exp(e.target.value)/C.z,S,S)});
 let V=null; // Großansicht: {w,h,f,k,x,y}
 function viewDraw(){const e=$('vw'),W=e.clientWidth,H=e.clientHeight,w=V.w*V.k,h=V.h*V.k;V.x=w<=W?(W-w)/2:lim(V.x,W-w,0);V.y=h<=H?(H-h)/2:lim(V.y,H-h,0);$('vi').style.transform=`translate(${V.x}px,${V.y}px) scale(${V.k})`}
 function viewZoom(f,x=$('vw').clientWidth/2,y=$('vw').clientHeight/2){const k=lim(V.k*f,V.f,V.f*8),r=k/V.k;V.x=x-(x-V.x)*r;V.y=y-(y-V.y)*r;V.k=k;viewDraw()}
@@ -590,7 +605,7 @@ function toGed(){const o=['0 HEAD','1 SOUR ASTWERK','1 GEDC','2 VERS 5.5.1','2 F
  const fam=ids=>{const k=[...ids].sort().join('|');if(!F.has(k))F.set(k,{ids:[...ids],ch:[],n:F.size+1});return F.get(k)};
  const A=Object.values(P),num={};A.forEach((p,i)=>num[p.id]='@I'+(i+1)+'@');
  for(const p of A){const q=par(p);if(q.length)fam(q.map(a=>a.id)).ch.push(p.id);for(const m of p.partners||[])if(P[m])fam([p.id,m])}
- for(const p of A){o.push(`0 ${num[p.id]} INDI`,`1 NAME ${l(p.first||'')} /${l(p.maiden||p.last||'')}/`);if(p.maiden&&p.last)o.push('2 _MARNM '+l(p.last));o.push('1 SEX '+(p.sex==='m'?'M':p.sex==='w'?'F':p.sex==='x'?'X':'U'));
+ for(const p of A){o.push(`0 ${num[p.id]} INDI`,`1 NAME ${l([p.first,p.pat].filter(Boolean).join(' '))} /${l(p.maiden||p.last||'')}/`);if(p.pat)o.push('2 _PATR '+l(p.pat));if(p.maiden&&p.last)o.push('2 _MARNM '+l(p.last));o.push('1 SEX '+(p.sex==='m'?'M':p.sex==='w'?'F':p.sex==='x'?'X':'U'));
   const ev=(t,d,pl,y)=>{if(!d&&!pl&&!y)return;o.push('1 '+t+(d||pl?'':' Y'));if(toG(d))o.push('2 DATE '+toG(d));if(pl)o.push('2 PLAC '+l(pl))};ev('BIRT',p.born,p.bornAt);ev('DEAT',p.died,p.diedAt,p.dead);if(p.job)o.push('1 OCCU '+l(p.job));
   if(p.note)String(p.note).split('\n').forEach((t,i)=>{for(let j=0;j===0||j<t.length;j+=200)o.push((j?'2 CONC ':i?'2 CONT ':'1 NOTE ')+t.slice(j,j+200).replace(/@/g,'@@'))});
   for(const f of F.values()){if(f.ch.includes(p.id))o.push(`1 FAMC @F${f.n}@`);if(f.ids.includes(p.id))o.push(`1 FAMS @F${f.n}@`)}}
@@ -600,7 +615,8 @@ function fromGed(t){const I={},F={};let r=null,s='';for(const raw of t.replace(/
   if(!lv){s='';r=tag==='INDI'?I[id]={id:uid(),parents:[],partners:[],first:'',last:'',sex:'',born:'',bornAt:'',died:'',diedAt:'',maiden:'',job:'',note:'',photo:'',dead:false}:tag==='FAM'?F[id]={h:[],c:[]}:null;continue}
   if(!r)continue;if(r.h){if(lv===1){if(tag==='HUSB'||tag==='WIFE')r.h.push(v.trim());if(tag==='CHIL')r.c.push(v.trim())}continue}
   if(lv===1){s=tag;if(tag==='NAME'&&!r.first&&!r.last){const n=/^([^/]*)(?:\/([^/]*)\/)?/.exec(v);r.first=n[1].trim();r.last=(n[2]||'').trim()}if(tag==='SEX')r.sex={M:'m',F:'w',X:'x'}[v.trim()]||'';if(tag==='DEAT')r.dead=true;if(tag==='OCCU')r.job=v;if(tag==='NOTE'&&!/^@.+@$/.test(v))r.note+=(r.note?'\n':'')+v}
-  else if(lv===2){if(s==='BIRT'){if(tag==='DATE')r.born=fromG(v);if(tag==='PLAC')r.bornAt=v}if(s==='DEAT'){if(tag==='DATE')r.died=fromG(v);if(tag==='PLAC')r.diedAt=v}if(s==='NAME'&&tag==='_MARNM'&&v){r.maiden=r.last;r.last=v.replace(/\//g,'').trim()}if(s==='NOTE'){if(tag==='CONT')r.note+='\n'+v;if(tag==='CONC')r.note+=v}}}
+  else if(lv===2){if(s==='BIRT'){if(tag==='DATE')r.born=fromG(v);if(tag==='PLAC')r.bornAt=v}if(s==='DEAT'){if(tag==='DATE')r.died=fromG(v);if(tag==='PLAC')r.diedAt=v}if(s==='NAME'&&tag==='_MARNM'&&v){r.maiden=r.last;r.last=v.replace(/\//g,'').trim()}if(s==='NAME'&&tag==='_PATR'&&v){r.pat=v.trim();if(r.first===r.pat)r.first='';else if(r.first.endsWith(' '+r.pat))r.first=r.first.slice(0,-r.pat.length-1)}if(s==='NOTE'){if(tag==='CONT')r.note+='\n'+v;if(tag==='CONC')r.note+=v}}}
+ for(const p of Object.values(I)){const m=!p.pat&&/^(\S+)\s+([А-ЯЁ][а-яё]+(?:ович|евич|ич|овна|евна|ична))$/.exec(p.first);if(m){p.first=m[1];p.pat=m[2]}}
  for(const f of Object.values(F)){const h=f.h.map(i=>I[i]).filter(Boolean);if(h[1])h[0].partners.push(h[1].id);for(const c of f.c)if(I[c])for(const a of h)if(I[c].parents.length<2&&!I[c].parents.includes(a.id))I[c].parents.push(a.id)}
  return Object.fromEntries(Object.values(I).map(p=>[p.id,p]))}
 async function save(fn,data){try{if(downloads)await downloads.save({filename:fn,data});else if(!window.claude?.use){const f=new File([data],fn,{type:fn.endsWith('.json')?'application/json':'text/plain'});if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=fn;a.click()}else toast('Speichern geht in dieser Ansicht nicht. Öffne die Seite im Browser.')}catch(e){if(e?.name!=='AbortError'&&!/declin|cancel|denied/i.test(e?.code||''))toast('Die Datei wurde nicht gespeichert.')}}
@@ -714,6 +730,7 @@ function endDemo(){demo=false;({P,meta,focus}=real);mem.set(LS+'.focus',focus);r
 /* ---------- Bedienung ---------- */
 const mid=()=>[$('stage').clientWidth/2,$('stage').clientHeight/2];
 const ACT={open:d=>person(d.id),close:()=>$('sheet').close(),center:d=>{focus=d.id;drawn='';tab='tree';$('sheet').close();render()},edit:d=>edit(d.id),add:d=>edit(null,{k:d.k,of:d.id,s:d.s||''}),first:()=>edit(null),
+ patOk:d=>{$('f_pat').value=d.v;patSug()},
  ort:d=>{$(d.id).value=d.v;$(ORT[d.id]).innerHTML=''},
  autoOn:()=>setAuto(true),autoOff:()=>setAuto(false),find1:()=>{const p=P[$('who').value];if(p){saveRu(p);find([p.id])}},findAll:()=>find(sorted().map(p=>p.id)),hitOk:d=>hit(d,true),hitNo:d=>hit(d,false),letter,
  copyLetter:()=>navigator.clipboard.writeText($('l_t').value).then(()=>{$('sheet').close();toast('Brief kopiert')},()=>toast('Kopieren hat nicht geklappt.')),
